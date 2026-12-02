@@ -14,7 +14,7 @@
 ![Kotlin 2.4](https://img.shields.io/badge/Kotlin_2.4-12372F?logo=kotlin&logoColor=white) ![Compose Multiplatform](https://img.shields.io/badge/Compose_Multiplatform-12372F?logo=jetpackcompose&logoColor=white) ![Android](https://img.shields.io/badge/Android-12372F?logo=android&logoColor=white) [![License MIT](https://img.shields.io/badge/License_MIT-F4B331)](LICENSE)
 
 Parte do Sotaque, tutor de idiomas para brasileiros:<br>
-[core-api](https://github.com/DaviAlcanfor/sotaque-core-api) · [agents](https://github.com/DaviAlcanfor/sotaque-agents) · [channels](https://github.com/DaviAlcanfor/sotaque-channels) · **app** · [design-system](https://github.com/DaviAlcanfor/sotaque-design-system) · [site](https://github.com/DaviAlcanfor/sotaque-site)
+[core-api](https://github.com/DaviAlcanfor/sotaque-core-api) · [agents](https://github.com/DaviAlcanfor/sotaque-agents) · [channels](https://github.com/DaviAlcanfor/sotaque-channels) · **app** · [database](https://github.com/DaviAlcanfor/sotaque-database) · [design-system](https://github.com/DaviAlcanfor/sotaque-design-system) · [site](https://github.com/DaviAlcanfor/sotaque-site)
 
 </div>
 

@@ -1,0 +1,126 @@
+package app.sotaque.designsystem
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.sotaque.resources.Res
+import app.sotaque.resources.tico
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.imageResource
+import org.jetbrains.compose.resources.painterResource
+
+enum class ButtonKind { Primary, Accent, Secondary }
+
+/** Botão do design system: profundidade é uma borda sólida embaixo, nunca sombra difusa. */
+@Composable
+fun SqButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    kind: ButtonKind = ButtonKind.Primary,
+    enabled: Boolean = true,
+) {
+    val (container, content, edge) = when (kind) {
+        ButtonKind.Primary -> Triple(SotaqueColors.Floresta, SotaqueColors.Creme, SotaqueColors.FlorestaEdge)
+        ButtonKind.Accent -> Triple(SotaqueColors.Mostarda, SotaqueColors.Floresta, SotaqueColors.MostardaEdge)
+        ButtonKind.Secondary -> Triple(SotaqueColors.Surface, SotaqueColors.Ink, SotaqueColors.Line)
+    }
+
+    Box(modifier.background(if (enabled) edge else Color.Transparent, MaterialTheme.shapes.medium)) {
+        Button(
+            onClick = onClick,
+            enabled = enabled,
+            shape = MaterialTheme.shapes.medium,
+            colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).offset(y = (-4).dp),
+        ) {
+            Text(text, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/** Pixel art sem suavização: cada pixel do sprite vira um bloco nítido. */
+@Composable
+fun PixelImage(resource: DrawableResource, size: Dp, modifier: Modifier = Modifier) {
+    Image(
+        bitmap = imageResource(resource),
+        contentDescription = null,
+        filterQuality = FilterQuality.None,
+        modifier = modifier.size(size),
+    )
+}
+
+@Composable
+fun CircleArt(resource: DrawableResource, size: Dp, modifier: Modifier = Modifier, pixelated: Boolean = true) {
+    Box(
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(SotaqueColors.MostardaSoft)
+            .border(1.dp, SotaqueColors.Line, CircleShape),
+    ) {
+        if (pixelated) {
+            PixelImage(resource, size)
+        } else {
+            Image(painterResource(resource), contentDescription = null, modifier = Modifier.size(size))
+        }
+    }
+}
+
+/** O Tico fala em boas-vindas, estados vazios e macetes; nunca corrige (isso é do tutor). */
+@Composable
+fun TicoSays(message: String, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        PixelImage(Res.drawable.tico, 64.dp)
+        Text(
+            message,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier
+                .background(SotaqueColors.Surface, MaterialTheme.shapes.medium)
+                .border(2.dp, SotaqueColors.Line, MaterialTheme.shapes.medium)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        )
+    }
+}
+
+@Composable
+fun LoadingScreen() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(color = SotaqueColors.Floresta)
+    }
+}
+
+@Composable
+fun ErrorScreen(message: String, onRetry: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+    ) {
+        TicoSays(message)
+        SqButton("Tentar de novo", onRetry, kind = ButtonKind.Secondary)
+    }
+}

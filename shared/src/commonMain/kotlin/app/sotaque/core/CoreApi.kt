@@ -1,0 +1,121 @@
+package app.sotaque.core
+
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.delete
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+private const val SESSION_HEADER = "X-Session-Token"
+private const val AUTH_PATH = "_allauth/app/v1/auth"
+
+/** Erro que a tela mostra ao aluno. `Unauthorized` manda de volta para o login. */
+sealed class ApiError(message: String) : Exception(message) {
+    class Unauthorized : ApiError("Sua sessão expirou. Entre de novo.")
+
+    class NotFound : ApiError("Não encontramos isso.")
+
+    class Rejected(message: String) : ApiError(message)
+}
+
+@Serializable
+private data class Credentials(val email: String, val password: String)
+
+@Serializable
+private data class AuthMeta(@SerialName("session_token") val sessionToken: String)
+
+@Serializable
+private data class AuthResponse(val meta: AuthMeta)
+
+@Serializable
+private data class AllauthError(val message: String)
+
+@Serializable
+private data class ErrorResponse(val errors: List<AllauthError> = emptyList())
+
+@Serializable
+private data class EnrollmentRequest(val level: String)
+
+val SotaqueJson = Json { ignoreUnknownKeys = true }
+
+fun sotaqueHttpClient(baseUrl: String, engine: HttpClient = HttpClient()): HttpClient =
+    engine.config {
+        expectSuccess = false
+        install(ContentNegotiation) { json(SotaqueJson) }
+        defaultRequest { url(baseUrl) }
+    }
+
+/** Fala com o sotaque-core-api: login pelo allauth headless e as rotas `/api/v1`. */
+class CoreApi(private val http: HttpClient, private val session: SessionStore) {
+
+    val isLoggedIn: Boolean get() = session.token != null
+
+    suspend fun signUp(email: String, password: String) = authenticate("signup", Credentials(email, password))
+
+    suspend fun logIn(email: String, password: String) = authenticate("login", Credentials(email, password))
+
+    suspend fun logOut() {
+        runCatching { http.delete("$AUTH_PATH/session") { withSession() } }
+        session.token = null
+    }
+
+    suspend fun me(): Me = http.get("api/v1/me") { withSession() }.bodyOrThrow()
+
+    suspend fun enroll(languageCode: String, level: String): Enrollment =
+        http.put("api/v1/me/languages/$languageCode") {
+            withSession()
+            contentType(ContentType.Application.Json)
+            setBody(EnrollmentRequest(level))
+        }.bodyOrThrow()
+
+    suspend fun languages(): List<Language> = http.get("api/v1/catalog/languages").bodyOrThrow()
+
+    suspend fun lessons(languageCode: String): List<LessonSummary> =
+        http.get("api/v1/catalog/languages/$languageCode/lessons").bodyOrThrow()
+
+    suspend fun lesson(id: Int): Lesson = http.get("api/v1/catalog/lessons/$id").bodyOrThrow()
+
+    private suspend fun authenticate(action: String, credentials: Credentials) {
+        val response = http.post("$AUTH_PATH/$action") {
+            contentType(ContentType.Application.Json)
+            setBody(credentials)
+        }
+
+        session.token = response.bodyOrThrow<AuthResponse>().meta.sessionToken
+    }
+
+    private fun HttpRequestBuilder.withSession() {
+        session.token?.let { header(SESSION_HEADER, it) }
+    }
+
+    private suspend inline fun <reified T> HttpResponse.bodyOrThrow(): T {
+        if (status.isSuccess()) return body()
+
+        throw when (status) {
+            HttpStatusCode.Unauthorized -> ApiError.Unauthorized().also { session.token = null }
+            HttpStatusCode.NotFound -> ApiError.NotFound()
+            else -> ApiError.Rejected(firstErrorMessage())
+        }
+    }
+
+    private suspend fun HttpResponse.firstErrorMessage(): String {
+        val errors = runCatching { body<ErrorResponse>().errors }.getOrDefault(emptyList())
+
+        return errors.firstOrNull()?.message ?: "Algo deu errado (${status.value}). Tente de novo."
+    }
+}

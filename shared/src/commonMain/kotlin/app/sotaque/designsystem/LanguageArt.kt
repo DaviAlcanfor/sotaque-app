@@ -12,9 +12,9 @@ import app.sotaque.resources.topic_conversa
 import app.sotaque.resources.topic_metro
 import app.sotaque.resources.topic_padaria
 import app.sotaque.resources.tutor_camille
-import app.sotaque.resources.tutor_giulia
 import app.sotaque.resources.tutor_layla
 import app.sotaque.resources.tutor_lin
+import app.sotaque.resources.tutor_luca
 import app.sotaque.resources.tutor_lucia
 import app.sotaque.resources.tutor_sam
 import org.jetbrains.compose.resources.DrawableResource
@@ -26,7 +26,7 @@ private val artByLanguage = mapOf(
     "en" to LanguageArt(Res.drawable.flag_en, Res.drawable.tutor_sam),
     "fr" to LanguageArt(Res.drawable.flag_fr, Res.drawable.tutor_camille),
     "es" to LanguageArt(Res.drawable.flag_es, Res.drawable.tutor_lucia),
-    "it" to LanguageArt(Res.drawable.flag_it, Res.drawable.tutor_giulia),
+    "it" to LanguageArt(Res.drawable.flag_it, Res.drawable.tutor_luca),
     "zh" to LanguageArt(Res.drawable.flag_zh, Res.drawable.tutor_lin),
     "ar" to LanguageArt(Res.drawable.flag_ar, Res.drawable.tutor_layla),
 )

@@ -22,6 +22,14 @@ import app.sotaque.feature.languages.LanguagePickerScreen
 import app.sotaque.feature.languages.LanguagePickerViewModel
 import app.sotaque.feature.lesson.LessonScreen
 import app.sotaque.feature.lesson.LessonViewModel
+import app.sotaque.feature.practice.AlphabetLessonScreen
+import app.sotaque.feature.practice.AlphabetTrackScreen
+import app.sotaque.feature.practice.ChatScreen
+import app.sotaque.feature.practice.ProgressScreen
+import app.sotaque.feature.practice.QuizScreen
+import app.sotaque.feature.practice.RemindersScreen
+import app.sotaque.feature.practice.ReviewScreen
+import app.sotaque.feature.practice.VoiceScreen
 import app.sotaque.feature.start.StartScreen
 import app.sotaque.feature.start.StartViewModel
 
@@ -50,6 +58,7 @@ fun App(config: AppConfig) {
                     viewModel { HomeViewModel(api, code) },
                     HomeActions(
                         onOpenLesson = { navController.navigate(Route.LessonDetail(it)) },
+                        onPractice = { navController.navigate(it) },
                         onChangeLanguage = { navController.navigate(Route.LanguagePicker) },
                         onLoggedOut = { navController.replaceAll(Route.Login) },
                     ),
@@ -59,6 +68,16 @@ fun App(config: AppConfig) {
                 val id = entry.toRoute<Route.LessonDetail>().lessonId
                 LessonScreen(viewModel { LessonViewModel(api, id) }, onBack = navController::popBackStack)
             }
+            composable<Route.Chat> { ChatScreen(onBack = navController::popBackStack, onVoice = { navController.navigate(Route.Voice) }) }
+            composable<Route.Voice> { VoiceScreen(onBack = navController::popBackStack) }
+            composable<Route.Review> { ReviewScreen(onClose = navController::popBackStack) }
+            composable<Route.Quiz> { QuizScreen(onClose = navController::popBackStack) }
+            composable<Route.Progress> { ProgressScreen(onBack = navController::popBackStack) }
+            composable<Route.AlphabetTrack> {
+                AlphabetTrackScreen(onBack = navController::popBackStack, onOpenLesson = { navController.navigate(Route.AlphabetLesson) })
+            }
+            composable<Route.AlphabetLesson> { AlphabetLessonScreen(onClose = navController::popBackStack) }
+            composable<Route.Reminders> { RemindersScreen(onBack = navController::popBackStack) }
         }
     }
 }

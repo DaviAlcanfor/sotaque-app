@@ -28,21 +28,21 @@ Estado: **protótipo**, Android primeiro. O iOS já está no código comum, mas 
 
 ### Telas
 
-As telas de referência estão no [sotaque-design-system](https://github.com/DaviAlcanfor/sotaque-design-system/tree/main/screens).
+"Visual, com amostra" quer dizer que a tela está pronta mas mostra conteúdo fixo (`feature/practice/Samples.kt`) até falar com o agents e o core-api. As telas de referência estão no [sotaque-design-system](https://github.com/DaviAlcanfor/sotaque-design-system/tree/main/screens).
 
 | Tela | Referência | No app |
 |---|---|---|
 | Login e cadastro | | Pronta |
 | Escolha de idioma e nível | `Language.dc.html` | Pronta |
-| Home com os tópicos | `Main.dc.html` | Pronta (sem streak nem missão ainda) |
+| Home com os tópicos e os atalhos de prática | `Main.dc.html` | Pronta (sem streak nem missão ainda) |
 | Lição com as expressões | | Pronta, com árabe da direita para a esquerda |
-| Conversa com correção | `Chat.dc.html` | Falta |
-| Conversa por áudio | `Voice.dc.html` | Falta |
-| Revisão (flashcard) | `Review.dc.html` | Falta |
-| Quiz | `Quiz.dc.html` | Falta |
-| Trilha e lição do alfabeto | `AlphabetTrack.dc.html`, `AlphabetLesson.dc.html` | Falta |
-| Progresso | `Progress.dc.html` | Falta |
-| Notificações | `Notifications.dc.html`, `NotificationPlan.dc.html` | Falta |
+| Conversa com correção | `Chat.dc.html` | Visual, com amostra |
+| Conversa por áudio | `Voice.dc.html` | Visual, com amostra |
+| Revisão (flashcard) | `Review.dc.html` | Visual, com amostra |
+| Quiz | `Quiz.dc.html` | Visual, com amostra |
+| Trilha e lição do alfabeto | `AlphabetTrack.dc.html`, `AlphabetLesson.dc.html` | Visual, com amostra |
+| Progresso | `Progress.dc.html` | Visual, com amostra |
+| Lembretes (ajustes das notificações) | `Notifications.dc.html`, `NotificationPlan.dc.html` | Visual, com amostra |
 
 ## Começando
 
@@ -87,6 +87,7 @@ Rodam no computador, sem emulador: o core-api é simulado com o `MockEngine` do 
 | `shared/src/commonMain/.../core/` | Cliente do core-api, modelos, rotas e estado de carregamento |
 | `shared/src/commonMain/.../designsystem/` | Cores, fontes, botões, Tico, pixel art e bandeiras |
 | `shared/src/commonMain/.../feature/<nome>/` | Uma pasta por tela: ViewModel e Composable |
+| `shared/src/commonMain/.../feature/practice/` | Telas de prática (conversa, voz, revisão, quiz, alfabeto, progresso, lembretes), ainda sem ViewModel |
 | `shared/src/iosMain/` | Ponto de entrada do iOS |
 
 ## Documentação

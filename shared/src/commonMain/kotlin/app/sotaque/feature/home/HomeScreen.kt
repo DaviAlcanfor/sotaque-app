@@ -23,9 +23,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sotaque.core.LessonSummary
+import app.sotaque.core.Route
 import app.sotaque.core.Loadable
 import app.sotaque.designsystem.CircleArt
 import app.sotaque.designsystem.ErrorScreen
@@ -37,6 +39,7 @@ import app.sotaque.designsystem.lessonIcon
 
 data class HomeActions(
     val onOpenLesson: (Int) -> Unit,
+    val onPractice: (Route) -> Unit,
     val onChangeLanguage: () -> Unit,
     val onLoggedOut: () -> Unit,
 )
@@ -67,6 +70,14 @@ private fun HomeContentView(content: HomeContent, actions: HomeActions, onLogOut
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             HomeHeader(content, actions.onChangeLanguage, onLogOut)
+        }
+
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Text("Praticar", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 8.dp))
+        }
+
+        items(practiceTiles(content), key = { it.title }) { tile ->
+            PracticeTileView(tile, onClick = { actions.onPractice(tile.route) })
         }
 
         item(span = { GridItemSpan(maxLineSpan) }) {
@@ -142,5 +153,35 @@ private fun TopicCard(lesson: LessonSummary, onClick: () -> Unit) {
         CircleArt(lessonIcon(lesson.slug), 64.dp)
         Text(lesson.title, style = MaterialTheme.typography.titleMedium)
         Text(lesson.level, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+    }
+}
+
+private data class PracticeTile(val title: String, val caption: String, val route: Route, val color: Color, val dark: Boolean = false)
+
+/** Atalhos para as telas de prática. O alfabeto só aparece em idioma de outra escrita. */
+private fun practiceTiles(content: HomeContent): List<PracticeTile> = buildList {
+    add(PracticeTile("Conversar", "com ${content.language.tutorName}", Route.Chat, SotaqueColors.Floresta, dark = true))
+    add(PracticeTile("Por voz", "fale e ouça", Route.Voice, SotaqueColors.Mostarda))
+    add(PracticeTile("Revisão do dia", "6 cartas vencem hoje", Route.Review, SotaqueColors.MostardaSoft))
+    add(PracticeTile("Quiz rápido", "5 perguntas", Route.Quiz, SotaqueColors.SuccessSoft))
+    if (content.language.writingSystem == "different_alphabet") {
+        add(PracticeTile("Alfabeto", "3 letras por lição", Route.AlphabetTrack, SotaqueColors.Surface))
+    }
+    add(PracticeTile("Progresso", "streak e acertos", Route.Progress, SotaqueColors.Surface))
+    add(PracticeTile("Lembretes", "horários e avisos", Route.Reminders, SotaqueColors.Surface))
+}
+
+@Composable
+private fun PracticeTileView(tile: PracticeTile, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .background(tile.color, MaterialTheme.shapes.large)
+            .border(1.dp, if (tile.color == SotaqueColors.Surface) SotaqueColors.Line else tile.color, MaterialTheme.shapes.large)
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(tile.title, style = MaterialTheme.typography.titleMedium, color = if (tile.dark) SotaqueColors.Creme else SotaqueColors.Ink)
+        Text(tile.caption, style = MaterialTheme.typography.labelMedium, color = if (tile.dark) SotaqueColors.Salvia else SotaqueColors.InkMuted)
     }
 }

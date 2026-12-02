@@ -18,6 +18,32 @@ sealed interface Route {
 
     @Serializable
     data class LessonDetail(val lessonId: Int) : Route
+
+    // Telas de prática: por enquanto só o visual, com conteúdo de amostra.
+
+    @Serializable
+    data object Chat : Route
+
+    @Serializable
+    data object Voice : Route
+
+    @Serializable
+    data object Review : Route
+
+    @Serializable
+    data object Quiz : Route
+
+    @Serializable
+    data object Progress : Route
+
+    @Serializable
+    data object AlphabetTrack : Route
+
+    @Serializable
+    data object AlphabetLesson : Route
+
+    @Serializable
+    data object Reminders : Route
 }
 
 /** Para onde vai o aluno logado: sem idioma, escolhe um; com idioma, vai para a Home do primeiro. */

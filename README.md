@@ -1,23 +1,52 @@
+<div align="center">
+
+<a href="https://davialcanfor.github.io/sotaque-site/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/DaviAlcanfor/sotaque-design-system/main/brand/sotaque-logo-reverse.svg">
+    <img src="https://raw.githubusercontent.com/DaviAlcanfor/sotaque-design-system/main/brand/sotaque-logo.svg" alt="Sotaque" width="260">
+  </picture>
+</a>
+
 # sotaque-app
 
-App mobile do Sotaque, o tutor de idiomas para brasileiros. Kotlin Multiplatform com Compose Multiplatform: as telas e a lógica ficam em `shared/` e rodam no Android e no iOS.
+**App mobile em Kotlin Multiplatform.**
 
-Estado: **protótipo**. Login, escolha de idioma e nível, Home com as lições do idioma e a tela da lição, tudo falando com o [sotaque-core-api](https://github.com/DaviAlcanfor/sotaque-core-api). Prática por voz e revisão vêm nas próximas entregas.
+![Kotlin 2.4](https://img.shields.io/badge/Kotlin_2.4-12372F?logo=kotlin&logoColor=white) ![Compose Multiplatform](https://img.shields.io/badge/Compose_Multiplatform-12372F?logo=jetpackcompose&logoColor=white) ![Android](https://img.shields.io/badge/Android-12372F?logo=android&logoColor=white) [![License MIT](https://img.shields.io/badge/License_MIT-F4B331)](LICENSE)
 
-## Stack
+Parte do Sotaque, tutor de idiomas para brasileiros:<br>
+[core-api](https://github.com/DaviAlcanfor/sotaque-core-api) · [agents](https://github.com/DaviAlcanfor/sotaque-agents) · [channels](https://github.com/DaviAlcanfor/sotaque-channels) · **app** · [design-system](https://github.com/DaviAlcanfor/sotaque-design-system) · [site](https://github.com/DaviAlcanfor/sotaque-site)
 
-| Parte | Escolha |
-|---|---|
-| Linguagem | Kotlin 2.4 |
-| Interface | Compose Multiplatform 1.13 (Material 3) |
-| Navegação | Navigation Compose (rotas tipadas) |
-| Estado | ViewModel + StateFlow, `collectAsStateWithLifecycle` |
-| Rede | Ktor (OkHttp no Android, Darwin no iOS) + kotlinx.serialization |
-| Build | Gradle 9.9 (wrapper), AGP 9.5, catálogo de versões em `gradle/libs.versions.toml` |
+</div>
 
-## Rodar no Android
+---
 
-Pré-requisitos: Android Studio (traz o JDK) e o core-api rodando no computador.
+## Sobre
+
+O app do Sotaque em Kotlin Multiplatform com Compose Multiplatform: telas e lógica ficam em `shared/` e rodam no Android e no iOS. Fala só com o [sotaque-core-api](https://github.com/DaviAlcanfor/sotaque-core-api); toda regra de produto (conta, progresso, revisão) mora lá.
+
+Estado: **protótipo**, Android primeiro. O iOS já está no código comum, mas só compila no macOS.
+
+### Telas
+
+As telas de referência estão no [sotaque-design-system](https://github.com/DaviAlcanfor/sotaque-design-system/tree/main/screens).
+
+| Tela | Referência | No app |
+|---|---|---|
+| Login e cadastro | | Pronta |
+| Escolha de idioma e nível | `Language.dc.html` | Pronta |
+| Home com os tópicos | `Main.dc.html` | Pronta (sem streak nem missão ainda) |
+| Lição com as expressões | | Pronta, com árabe da direita para a esquerda |
+| Conversa com correção | `Chat.dc.html` | Falta |
+| Conversa por áudio | `Voice.dc.html` | Falta |
+| Revisão (flashcard) | `Review.dc.html` | Falta |
+| Quiz | `Quiz.dc.html` | Falta |
+| Trilha e lição do alfabeto | `AlphabetTrack.dc.html`, `AlphabetLesson.dc.html` | Falta |
+| Progresso | `Progress.dc.html` | Falta |
+| Notificações | `Notifications.dc.html`, `NotificationPlan.dc.html` | Falta |
+
+## Começando
+
+Pré-requisitos: Android Studio (traz o JDK) e o core-api rodando.
 
 1. Suba o core-api aceitando o endereço do emulador:
 
@@ -27,39 +56,53 @@ Pré-requisitos: Android Studio (traz o JDK) e o core-api rodando no computador.
    uv run python manage.py migrate && uv run python manage.py loaddata demo_fr
    uv run python manage.py runserver 0.0.0.0:8000
    ```
-2. Abra esta pasta no Android Studio e rode a configuração `androidApp` num emulador.
+
+2. Abra esta pasta no Android Studio e rode `androidApp` num emulador.
 
 Pela linha de comando:
 
 ```sh
-./gradlew :androidApp:assembleDebug        # APK em androidApp/build/outputs/apk/debug/
-./gradlew :androidApp:installDebug         # instala no emulador ou celular conectado
+./gradlew :androidApp:assembleDebug     # APK em androidApp/build/outputs/apk/debug/
+./gradlew :androidApp:installDebug      # instala no emulador ou celular conectado
 ```
 
-O endereço do core-api vem de `sotaque.apiBaseUrl` em `gradle.properties`. O padrão `http://10.0.2.2:8000/` é o seu computador visto de dentro do emulador. Num celular de verdade, use o IP do computador na rede: `./gradlew installDebug -Psotaque.apiBaseUrl=http://192.168.0.10:8000/`. Para esse IP funcionar sem HTTPS, ele também precisa entrar em `androidApp/src/main/res/xml/network_security_config.xml`.
+## Configuração
 
-## iOS
+O endereço do core-api vem de `sotaque.apiBaseUrl` em `gradle.properties`. O padrão `http://10.0.2.2:8000/` é o seu computador visto de dentro do emulador. Num celular de verdade, use o IP do computador na rede (`-Psotaque.apiBaseUrl=http://192.168.0.10:8000/`) e acrescente esse IP em `androidApp/src/main/res/xml/network_security_config.xml`.
 
-O código já tem o alvo iOS (`shared/src/iosMain`, `MainViewController`), mas ele só compila no macOS com Xcode. O projeto Xcode (`iosApp/`) será criado quando houver um Mac.
-
-## Testes
+## Testes e qualidade
 
 ```sh
 ./gradlew :shared:testAndroidHostTest
 ```
 
-Rodam no computador, sem emulador: o core-api é simulado com o `MockEngine` do Ktor (`shared/src/commonTest`).
+Rodam no computador, sem emulador: o core-api é simulado com o `MockEngine` do Ktor.
 
-## Organização
+## Estrutura
 
-```
-androidApp/                 Activity, ícone, onde guardar a sessão, endereço do core-api
-shared/src/commonMain/
-  App.kt                    tema + navegação; recebe AppConfig da plataforma
-  core/                     cliente do core-api, modelos, rotas, estado de carregamento
-  designsystem/             cores, fontes, botões, Tico, pixel art, bandeiras
-  feature/<nome>/           uma pasta por tela: ViewModel + Composable
-shared/src/iosMain/         ponto de entrada do iOS
-```
+| Pasta | Responsabilidade |
+|---|---|
+| `androidApp/` | Activity, ícone, onde guardar a sessão, endereço do core-api |
+| `shared/src/commonMain/.../App.kt` | Tema e navegação; recebe `AppConfig` da plataforma |
+| `shared/src/commonMain/.../core/` | Cliente do core-api, modelos, rotas e estado de carregamento |
+| `shared/src/commonMain/.../designsystem/` | Cores, fontes, botões, Tico, pixel art e bandeiras |
+| `shared/src/commonMain/.../feature/<nome>/` | Uma pasta por tela: ViewModel e Composable |
+| `shared/src/iosMain/` | Ponto de entrada do iOS |
 
-Regras de código em [AGENTS.md](AGENTS.md).
+## Documentação
+
+| Documento | Conteúdo |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Regras de código do app |
+| [NOTICE.md](NOTICE.md) | Fontes de terceiros e licença da marca |
+| [Plano do app](https://github.com/DaviAlcanfor/sotaque-core-api/blob/main/docs/app-mobile.md) | Fases, arquitetura e notificações |
+
+## Licença
+
+Código sob a licença MIT ([LICENSE](LICENSE)). Avisos de terceiros em [NOTICE.md](NOTICE.md).
+
+<div align="center">
+
+Feito por [Davi Alcanfor](https://github.com/DaviAlcanfor)
+
+</div>

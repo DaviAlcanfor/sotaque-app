@@ -36,9 +36,9 @@ Estado: **protótipo**, Android primeiro. O iOS já está no código comum, mas 
 | Escolha de idioma e nível | `Language.dc.html` | Pronta |
 | Home com os tópicos e os atalhos de prática | `Main.dc.html` | Pronta (sem streak nem missão ainda) |
 | Lição com as expressões | | Pronta, com árabe da direita para a esquerda |
-| Conversa com correção | `Chat.dc.html` | Visual, com amostra |
-| Conversa por áudio | `Voice.dc.html` | Visual, com amostra |
-| Revisão (flashcard) | `Review.dc.html` | Visual, com amostra |
+| Conversa com correção | `Chat.dc.html` | Pronta, com o core-api: texto e áudio gravado (Android; iOS ainda não grava) |
+| Modo voz (tela cheia) | `Voice.dc.html` | Visual, com amostra |
+| Revisão (flashcard) | `Review.dc.html` | Pronta, com o core-api: cartões das lições e das correções |
 | Quiz | `Quiz.dc.html` | Visual, com amostra |
 | Trilha e lição do alfabeto | `AlphabetTrack.dc.html`, `AlphabetLesson.dc.html` | Visual, com amostra |
 | Progresso | `Progress.dc.html` | Visual, com amostra |
@@ -87,7 +87,8 @@ Rodam no computador, sem emulador: o core-api é simulado com o `MockEngine` do 
 | `shared/src/commonMain/.../core/` | Cliente do core-api, modelos, rotas e estado de carregamento |
 | `shared/src/commonMain/.../designsystem/` | Cores, fontes, botões, Tico, pixel art e bandeiras |
 | `shared/src/commonMain/.../feature/<nome>/` | Uma pasta por tela: ViewModel e Composable |
-| `shared/src/commonMain/.../feature/practice/` | Telas de prática (conversa, voz, revisão, quiz, alfabeto, progresso, lembretes), ainda sem ViewModel |
+| `shared/src/commonMain/.../feature/chat/` e `feature/review/` | Conversa e revisão, com ViewModel e core-api |
+| `shared/src/commonMain/.../feature/practice/` | Telas de prática ainda com amostra (voz, quiz, alfabeto, progresso, lembretes) |
 | `shared/src/iosMain/` | Ponto de entrada do iOS |
 
 ## Documentação

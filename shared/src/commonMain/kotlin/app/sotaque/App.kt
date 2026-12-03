@@ -76,7 +76,6 @@ fun App(config: AppConfig) {
                     viewModel { ChatViewModel(api, header.languageCode) },
                     header,
                     onBack = navController::popBackStack,
-                    onVoice = { navController.navigate(Route.Voice) },
                     onLoggedOut = { navController.replaceAll(Route.Login) },
                 )
             }

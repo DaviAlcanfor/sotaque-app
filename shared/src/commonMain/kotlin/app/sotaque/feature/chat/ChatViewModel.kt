@@ -3,6 +3,7 @@ package app.sotaque.feature.chat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.sotaque.core.ChatMessage
+import app.sotaque.core.ChatTurn
 import app.sotaque.core.CoreApi
 import app.sotaque.core.Loadable
 import app.sotaque.core.load
@@ -14,7 +15,7 @@ import kotlinx.coroutines.launch
 
 /**
  * A conversa na tela. `pending` é a fala que está indo para o tutor (aparece já, sem correção);
- * `failed` guarda a que não chegou, para tentar de novo sem digitar outra vez.
+ * `failed` é a que não chegou, mostrada com o botão de tentar de novo.
  */
 data class ChatState(
     val messages: List<ChatMessage>,
@@ -23,7 +24,11 @@ data class ChatState(
     val error: String? = null,
 )
 
+private const val AUDIO_LABEL = "🎤 Áudio"
+
 class ChatViewModel(private val api: CoreApi, private val languageCode: String) : ViewModel() {
+
+    private var retryLast: (() -> Unit)? = null
 
     private val _state = MutableStateFlow<Loadable<ChatState>>(Loadable.Loading)
     val state: StateFlow<Loadable<ChatState>> = _state.asStateFlow()
@@ -40,29 +45,39 @@ class ChatViewModel(private val api: CoreApi, private val languageCode: String) 
     }
 
     fun send(text: String) {
-        val chat = (state.value as? Loadable.Loaded)?.value ?: return
         val clean = text.trim()
-        if (clean.isEmpty() || chat.pending != null) return
+        if (clean.isEmpty()) return
+        turn(clean, retry = { send(clean) }) { api.sendChat(languageCode, clean) }
+    }
 
-        updateChat { it.copy(pending = clean, failed = null, error = null) }
+    fun sendAudio(audio: ByteArray) {
+        turn(AUDIO_LABEL, retry = { sendAudio(audio) }) { api.sendChatAudio(languageCode, audio) }
+    }
+
+    fun retry() {
+        retryLast?.invoke()
+    }
+
+    /** Mostra [label] enquanto o tutor responde; se falhar, guarda como repetir. */
+    private fun turn(label: String, retry: () -> Unit, request: suspend () -> ChatTurn) {
+        val chat = (state.value as? Loadable.Loaded)?.value ?: return
+        if (chat.pending != null) return
+
+        retryLast = retry
+        updateChat { it.copy(pending = label, failed = null, error = null) }
         viewModelScope.launch {
-            when (val turn = load { api.sendChat(languageCode, clean) }) {
+            when (val turn = load { request() }) {
                 is Loadable.Loaded -> updateChat {
                     it.copy(messages = it.messages + turn.value.sent + turn.value.reply, pending = null)
                 }
                 is Loadable.Failed -> if (turn.sessionExpired) {
                     _state.value = turn
                 } else {
-                    updateChat { it.copy(pending = null, failed = clean, error = turn.message) }
+                    updateChat { it.copy(pending = null, failed = label, error = turn.message) }
                 }
                 Loadable.Loading -> Unit
             }
         }
-    }
-
-    fun retry() {
-        val failed = (state.value as? Loadable.Loaded)?.value?.failed ?: return
-        send(failed)
     }
 
     private fun updateChat(change: (ChatState) -> ChatState) {

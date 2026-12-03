@@ -89,4 +89,21 @@ class ChatFlowTest {
         assertEquals(1, server.requests.size)
         assertTrue(viewModel.chat().messages.isEmpty())
     }
+
+    @Test
+    fun audioIsUploadedAndTheTranscriptComesBackAsTheLearnerLine() = runTest {
+        val server = FakeServer(token = "abc")
+        server.on(CHAT_PATH, json = "[]")
+        server.on("$CHAT_PATH/audio", json = TURN)
+        val viewModel = ChatViewModel(server.api, "fr")
+        viewModel.chat()
+
+        viewModel.sendAudio(byteArrayOf(1, 2, 3))
+
+        val chat = viewModel.chat()
+        assertEquals("Samedi je vais au cinéma.", chat.messages.first().text)
+        val upload = server.requests.last()
+        assertEquals("/api/v1/me/languages/fr/chat/audio", upload.url.encodedPath)
+        assertTrue(upload.body.contentType.toString().startsWith("multipart/form-data"))
+    }
 }

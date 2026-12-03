@@ -43,6 +43,7 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
+            implementation(libs.androidx.activity.compose) // pedido de permissão do microfone
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)

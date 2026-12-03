@@ -6,6 +6,8 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.delete
+import io.ktor.client.request.forms.formData
+import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -13,6 +15,8 @@ import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
@@ -120,6 +124,22 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
             contentType(ContentType.Application.Json)
             setBody(ChatText(text))
         }.bodyOrThrow()
+
+    /** O mesmo turno, falado: a transcrição volta como a fala do aluno. */
+    suspend fun sendChatAudio(languageCode: String, audio: ByteArray): ChatTurn =
+        http.submitFormWithBinaryData(
+            "api/v1/me/languages/$languageCode/chat/audio",
+            formData {
+                append(
+                    "audio",
+                    audio,
+                    Headers.build {
+                        append(HttpHeaders.ContentType, "audio/mp4")
+                        append(HttpHeaders.ContentDisposition, "filename=\"fala.m4a\"")
+                    },
+                )
+            },
+        ) { withSession() }.bodyOrThrow()
 
     private suspend fun authenticate(action: String, credentials: Credentials) {
         val response = http.post("$AUTH_PATH/$action") {

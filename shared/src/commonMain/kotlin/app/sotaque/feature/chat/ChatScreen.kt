@@ -30,12 +30,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sotaque.core.Loadable
 import app.sotaque.core.Route
+import app.sotaque.core.rememberVoiceRecorder
 import app.sotaque.designsystem.ChatBubble
 import app.sotaque.designsystem.CircleArt
 import app.sotaque.designsystem.CorrectionCard
@@ -48,7 +52,7 @@ import app.sotaque.designsystem.languageArt
 
 /** Conversa por texto com o tutor: cada fala do aluno volta corrigida, seguida da resposta. */
 @Composable
-fun ChatScreen(viewModel: ChatViewModel, header: Route.Chat, onBack: () -> Unit, onVoice: () -> Unit, onLoggedOut: () -> Unit) {
+fun ChatScreen(viewModel: ChatViewModel, header: Route.Chat, onBack: () -> Unit, onLoggedOut: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize().background(SotaqueColors.Background).statusBarsPadding().imePadding()) {
@@ -62,7 +66,7 @@ fun ChatScreen(viewModel: ChatViewModel, header: Route.Chat, onBack: () -> Unit,
             }
             is Loadable.Loaded -> {
                 Conversation(content.value, header, viewModel::retry, Modifier.weight(1f))
-                InputBar(header.languageName, sending = content.value.pending != null, onSend = viewModel::send, onVoice = onVoice)
+                InputBar(header.languageName, sending = content.value.pending != null, onSend = viewModel::send, onAudio = viewModel::sendAudio)
             }
         }
     }
@@ -72,7 +76,8 @@ fun ChatScreen(viewModel: ChatViewModel, header: Route.Chat, onBack: () -> Unit,
 private fun Conversation(chat: ChatState, header: Route.Chat, onRetry: () -> Unit, modifier: Modifier) {
     val list = rememberLazyListState()
     val size = chat.messages.size + (if (chat.pending != null) 2 else 0) + (if (chat.error != null) 2 else 0)
-    LaunchedEffect(size) { if (size > 0) list.animateScrollToItem(size - 1) }
+    // Pela mudança de estado, não pelo tamanho: "enviando" e "respondido" têm o mesmo número de itens.
+    LaunchedEffect(chat.messages.size, chat.pending, chat.error) { if (size > 0) list.animateScrollToItem(size - 1) }
 
     if (size == 0) {
         TicoSays(
@@ -115,9 +120,12 @@ private fun Note(text: String, color: androidx.compose.ui.graphics.Color) {
     Text(text, style = MaterialTheme.typography.labelMedium, color = color, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
 }
 
+/** Com texto, o botão envia; sem texto, grava: um toque começa, outro para e envia. */
 @Composable
-private fun InputBar(languageName: String, sending: Boolean, onSend: (String) -> Unit, onVoice: () -> Unit) {
+private fun InputBar(languageName: String, sending: Boolean, onSend: (String) -> Unit, onAudio: (ByteArray) -> Unit) {
     val input = rememberTextFieldState()
+    val recorder = rememberVoiceRecorder()
+    var recording by remember { mutableStateOf(false) }
 
     Row(
         Modifier.fillMaxWidth().background(SotaqueColors.Surface).navigationBarsPadding().padding(12.dp),
@@ -126,28 +134,43 @@ private fun InputBar(languageName: String, sending: Boolean, onSend: (String) ->
     ) {
         OutlinedTextField(
             state = input,
-            placeholder = { Text("Escreva em ${languageName.lowercase()}…") },
+            placeholder = { Text(if (recording) "Gravando… toque em ■ para enviar" else "Escreva em ${languageName.lowercase()}…") },
             lineLimits = TextFieldLineLimits.SingleLine,
             shape = MaterialTheme.shapes.extraLarge,
             colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = SotaqueColors.Line, focusedBorderColor = SotaqueColors.Floresta),
+            enabled = !recording,
             modifier = Modifier.weight(1f),
         )
         val typed = input.text.isNotBlank()
+        val color = when {
+            recording -> SotaqueColors.Danger
+            typed -> SotaqueColors.Floresta
+            else -> SotaqueColors.Mostarda
+        }
         Box(
             Modifier
                 .size(52.dp)
-                .background(if (typed) SotaqueColors.Floresta else SotaqueColors.Mostarda, CircleShape)
+                .background(color, CircleShape)
                 .clickable(enabled = !sending) {
-                    if (typed) {
-                        onSend(input.text.toString())
-                        input.clearText()
-                    } else {
-                        onVoice()
+                    when {
+                        recording -> {
+                            recording = false
+                            recorder.stop()?.let(onAudio)
+                        }
+                        typed -> {
+                            onSend(input.text.toString())
+                            input.clearText()
+                        }
+                        else -> recording = recorder.start()
                     }
                 },
             contentAlignment = Alignment.Center,
         ) {
-            if (typed) Text("➤", color = SotaqueColors.Creme) else MicIcon(SotaqueColors.Floresta)
+            when {
+                recording -> Text("■", color = SotaqueColors.Creme)
+                typed -> Text("➤", color = SotaqueColors.Creme)
+                else -> MicIcon(SotaqueColors.Floresta)
+            }
         }
     }
 }

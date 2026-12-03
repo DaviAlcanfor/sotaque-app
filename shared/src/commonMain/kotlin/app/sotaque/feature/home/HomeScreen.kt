@@ -169,7 +169,8 @@ private fun practiceTiles(content: HomeContent): List<PracticeTile> = buildList 
     if (content.language.writingSystem == "different_alphabet") {
         add(PracticeTile("Alfabeto", "3 letras por lição", Route.AlphabetTrack, SotaqueColors.Surface))
     }
-    add(PracticeTile("Progresso", "streak e acertos", Route.Progress, SotaqueColors.Surface))
+    val progress = Route.Progress(language.code, language.name, language.tutorName, content.level)
+    add(PracticeTile("Progresso", "sequência e acertos", progress, SotaqueColors.Surface))
     add(PracticeTile("Lembretes", "horários e avisos", Route.Reminders, SotaqueColors.Surface))
 }
 

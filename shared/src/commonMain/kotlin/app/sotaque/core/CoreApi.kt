@@ -114,6 +114,9 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
             setBody(ReviewAnswer(result.wire))
         }.bodyOrThrow()
 
+    suspend fun progress(languageCode: String): Progress =
+        http.get("api/v1/me/languages/$languageCode/progress") { withSession() }.bodyOrThrow()
+
     suspend fun chatHistory(languageCode: String): List<ChatMessage> =
         http.get("api/v1/me/languages/$languageCode/chat") { withSession() }.bodyOrThrow()
 

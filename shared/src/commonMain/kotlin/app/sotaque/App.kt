@@ -26,8 +26,9 @@ import app.sotaque.feature.lesson.LessonScreen
 import app.sotaque.feature.lesson.LessonViewModel
 import app.sotaque.feature.practice.AlphabetLessonScreen
 import app.sotaque.feature.practice.AlphabetTrackScreen
-import app.sotaque.feature.practice.ProgressScreen
 import app.sotaque.feature.practice.QuizScreen
+import app.sotaque.feature.progress.ProgressScreen
+import app.sotaque.feature.progress.ProgressViewModel
 import app.sotaque.feature.practice.RemindersScreen
 import app.sotaque.feature.practice.VoiceScreen
 import app.sotaque.feature.review.ReviewScreen
@@ -89,7 +90,15 @@ fun App(config: AppConfig) {
                 )
             }
             composable<Route.Quiz> { QuizScreen(onClose = navController::popBackStack) }
-            composable<Route.Progress> { ProgressScreen(onBack = navController::popBackStack) }
+            composable<Route.Progress> { entry ->
+                val header = entry.toRoute<Route.Progress>()
+                ProgressScreen(
+                    viewModel { ProgressViewModel(api, header.languageCode) },
+                    header,
+                    onBack = navController::popBackStack,
+                    onLoggedOut = { navController.replaceAll(Route.Login) },
+                )
+            }
             composable<Route.AlphabetTrack> {
                 AlphabetTrackScreen(onBack = navController::popBackStack, onOpenLesson = { navController.navigate(Route.AlphabetLesson) })
             }

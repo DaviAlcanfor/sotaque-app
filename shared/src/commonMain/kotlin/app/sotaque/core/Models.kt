@@ -99,3 +99,20 @@ data class ChatMessage(
 
 @Serializable
 data class ChatTurn(val sent: ChatMessage, val reply: ChatMessage)
+
+@Serializable
+data class DayActivity(val weekday: Int, val activities: Int)
+
+@Serializable
+data class MistakeCount(val category: String, val count: Int)
+
+/** Progresso num idioma, calculado no core-api a partir do que o aluno fez de verdade. */
+@Serializable
+data class Progress(
+    @SerialName("streak_days") val streakDays: Int,
+    @SerialName("cards_total") val cardsTotal: Int,
+    @SerialName("cards_mastered") val cardsMastered: Int,
+    val accuracy: Double? = null,
+    val week: List<DayActivity>,
+    val mistakes: List<MistakeCount>,
+)

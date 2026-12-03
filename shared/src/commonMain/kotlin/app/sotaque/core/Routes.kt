@@ -35,7 +35,7 @@ sealed interface Route {
     data object Quiz : Route
 
     @Serializable
-    data object Progress : Route
+    data class Progress(val languageCode: String, val languageName: String, val tutorName: String, val level: String) : Route
 
     @Serializable
     data object AlphabetTrack : Route

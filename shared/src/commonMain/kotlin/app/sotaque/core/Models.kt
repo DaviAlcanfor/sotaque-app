@@ -78,3 +78,24 @@ data class DueReviews(
 
 /** Os três botões da revisão: Errei, Difícil e Lembrei. */
 enum class ReviewResult(val wire: String) { Again("again"), Hard("hard"), Good("good") }
+
+@Serializable
+data class Correction(
+    val original: String,
+    val corrected: String,
+    @SerialName("explanation_pt") val explanation: String,
+)
+
+/** Uma fala da conversa; `role` é "user" (aluno) ou "assistant" (tutor). */
+@Serializable
+data class ChatMessage(
+    val id: Int,
+    val role: String,
+    val text: String,
+    val corrections: List<Correction> = emptyList(),
+) {
+    val fromTutor: Boolean get() = role == "assistant"
+}
+
+@Serializable
+data class ChatTurn(val sent: ChatMessage, val reply: ChatMessage)

@@ -160,7 +160,9 @@ private data class PracticeTile(val title: String, val caption: String, val rout
 
 /** Atalhos para as telas de prática. O alfabeto só aparece em idioma de outra escrita. */
 private fun practiceTiles(content: HomeContent): List<PracticeTile> = buildList {
-    add(PracticeTile("Conversar", "com ${content.language.tutorName}", Route.Chat, SotaqueColors.Floresta, dark = true))
+    val language = content.language
+    val chat = Route.Chat(language.code, language.name, language.tutorName, content.level)
+    add(PracticeTile("Conversar", "com ${language.tutorName}", chat, SotaqueColors.Floresta, dark = true))
     add(PracticeTile("Por voz", "fale e ouça", Route.Voice, SotaqueColors.Mostarda))
     add(PracticeTile("Revisão do dia", "cartas que vencem hoje", Route.Review(content.language.code), SotaqueColors.MostardaSoft))
     add(PracticeTile("Quiz rápido", "5 perguntas", Route.Quiz, SotaqueColors.SuccessSoft))

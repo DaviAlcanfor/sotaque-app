@@ -46,13 +46,16 @@ private data class AuthResponse(val meta: AuthMeta)
 private data class AllauthError(val message: String)
 
 @Serializable
-private data class ErrorResponse(val errors: List<AllauthError> = emptyList())
+private data class ErrorResponse(val errors: List<AllauthError> = emptyList(), val detail: String? = null)
 
 @Serializable
 private data class EnrollmentRequest(val level: String)
 
 @Serializable
 private data class ReviewAnswer(val result: String)
+
+@Serializable
+private data class ChatText(val text: String)
 
 val SotaqueJson = Json { ignoreUnknownKeys = true }
 
@@ -107,6 +110,17 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
             setBody(ReviewAnswer(result.wire))
         }.bodyOrThrow()
 
+    suspend fun chatHistory(languageCode: String): List<ChatMessage> =
+        http.get("api/v1/me/languages/$languageCode/chat") { withSession() }.bodyOrThrow()
+
+    /** Um turno com o tutor: volta a fala do aluno (com as correções) e a resposta. */
+    suspend fun sendChat(languageCode: String, text: String): ChatTurn =
+        http.post("api/v1/me/languages/$languageCode/chat") {
+            withSession()
+            contentType(ContentType.Application.Json)
+            setBody(ChatText(text))
+        }.bodyOrThrow()
+
     private suspend fun authenticate(action: String, credentials: Credentials) {
         val response = http.post("$AUTH_PATH/$action") {
             contentType(ContentType.Application.Json)
@@ -131,8 +145,8 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
     }
 
     private suspend fun HttpResponse.firstErrorMessage(): String {
-        val errors = runCatching { body<ErrorResponse>().errors }.getOrDefault(emptyList())
+        val error = runCatching { body<ErrorResponse>() }.getOrNull()
 
-        return errors.firstOrNull()?.message ?: "Algo deu errado (${status.value}). Tente de novo."
+        return error?.errors?.firstOrNull()?.message ?: error?.detail ?: "Algo deu errado (${status.value}). Tente de novo."
     }
 }

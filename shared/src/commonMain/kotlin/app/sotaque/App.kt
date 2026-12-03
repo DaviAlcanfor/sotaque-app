@@ -15,6 +15,8 @@ import app.sotaque.core.sotaqueHttpClient
 import app.sotaque.designsystem.SotaqueTheme
 import app.sotaque.feature.auth.AuthViewModel
 import app.sotaque.feature.auth.LoginScreen
+import app.sotaque.feature.chat.ChatScreen
+import app.sotaque.feature.chat.ChatViewModel
 import app.sotaque.feature.home.HomeActions
 import app.sotaque.feature.home.HomeScreen
 import app.sotaque.feature.home.HomeViewModel
@@ -24,7 +26,6 @@ import app.sotaque.feature.lesson.LessonScreen
 import app.sotaque.feature.lesson.LessonViewModel
 import app.sotaque.feature.practice.AlphabetLessonScreen
 import app.sotaque.feature.practice.AlphabetTrackScreen
-import app.sotaque.feature.practice.ChatScreen
 import app.sotaque.feature.practice.ProgressScreen
 import app.sotaque.feature.practice.QuizScreen
 import app.sotaque.feature.practice.RemindersScreen
@@ -69,7 +70,16 @@ fun App(config: AppConfig) {
                 val id = entry.toRoute<Route.LessonDetail>().lessonId
                 LessonScreen(viewModel { LessonViewModel(api, id) }, onBack = navController::popBackStack)
             }
-            composable<Route.Chat> { ChatScreen(onBack = navController::popBackStack, onVoice = { navController.navigate(Route.Voice) }) }
+            composable<Route.Chat> { entry ->
+                val header = entry.toRoute<Route.Chat>()
+                ChatScreen(
+                    viewModel { ChatViewModel(api, header.languageCode) },
+                    header,
+                    onBack = navController::popBackStack,
+                    onVoice = { navController.navigate(Route.Voice) },
+                    onLoggedOut = { navController.replaceAll(Route.Login) },
+                )
+            }
             composable<Route.Voice> { VoiceScreen(onBack = navController::popBackStack) }
             composable<Route.Review> { entry ->
                 val code = entry.toRoute<Route.Review>().languageCode

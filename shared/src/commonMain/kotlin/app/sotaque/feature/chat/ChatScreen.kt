@@ -1,0 +1,169 @@
+package app.sotaque.feature.chat
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.sotaque.core.Loadable
+import app.sotaque.core.Route
+import app.sotaque.designsystem.ChatBubble
+import app.sotaque.designsystem.CircleArt
+import app.sotaque.designsystem.CorrectionCard
+import app.sotaque.designsystem.ErrorScreen
+import app.sotaque.designsystem.LoadingScreen
+import app.sotaque.designsystem.MicIcon
+import app.sotaque.designsystem.SotaqueColors
+import app.sotaque.designsystem.TicoSays
+import app.sotaque.designsystem.languageArt
+
+/** Conversa por texto com o tutor: cada fala do aluno volta corrigida, seguida da resposta. */
+@Composable
+fun ChatScreen(viewModel: ChatViewModel, header: Route.Chat, onBack: () -> Unit, onVoice: () -> Unit, onLoggedOut: () -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    Column(Modifier.fillMaxSize().background(SotaqueColors.Background).statusBarsPadding().imePadding()) {
+        ChatHeader(header, onBack)
+        when (val content = state) {
+            Loadable.Loading -> Box(Modifier.weight(1f)) { LoadingScreen() }
+            is Loadable.Failed -> if (content.sessionExpired) {
+                LaunchedEffect(Unit) { onLoggedOut() }
+            } else {
+                Box(Modifier.weight(1f)) { ErrorScreen(content.message, viewModel::refresh) }
+            }
+            is Loadable.Loaded -> {
+                Conversation(content.value, header, viewModel::retry, Modifier.weight(1f))
+                InputBar(header.languageName, sending = content.value.pending != null, onSend = viewModel::send, onVoice = onVoice)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Conversation(chat: ChatState, header: Route.Chat, onRetry: () -> Unit, modifier: Modifier) {
+    val list = rememberLazyListState()
+    val size = chat.messages.size + (if (chat.pending != null) 2 else 0) + (if (chat.error != null) 2 else 0)
+    LaunchedEffect(size) { if (size > 0) list.animateScrollToItem(size - 1) }
+
+    if (size == 0) {
+        TicoSays(
+            "Escreva qualquer coisa em ${header.languageName.lowercase()} para começar. ${header.tutorName} corrige e responde.",
+            modifier.fillMaxWidth().padding(16.dp),
+        )
+        return
+    }
+
+    LazyColumn(
+        modifier.fillMaxWidth(),
+        state = list,
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        items(chat.messages, key = { it.id }) { message ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChatBubble(message.text, fromTutor = message.fromTutor)
+                message.corrections.forEach { CorrectionCard(it.original, it.corrected, it.explanation) }
+            }
+        }
+        chat.pending?.let { text ->
+            item { ChatBubble(text, fromTutor = false) }
+            item { Note("${header.tutorName} está escrevendo…", SotaqueColors.InkMuted) }
+        }
+        chat.error?.let { error ->
+            chat.failed?.let { text -> item { ChatBubble(text, fromTutor = false) } }
+            item {
+                Column {
+                    Note(error, SotaqueColors.Danger)
+                    TextButton(onClick = onRetry) { Text("Tentar de novo", color = SotaqueColors.Floresta) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Note(text: String, color: androidx.compose.ui.graphics.Color) {
+    Text(text, style = MaterialTheme.typography.labelMedium, color = color, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
+}
+
+@Composable
+private fun InputBar(languageName: String, sending: Boolean, onSend: (String) -> Unit, onVoice: () -> Unit) {
+    val input = rememberTextFieldState()
+
+    Row(
+        Modifier.fillMaxWidth().background(SotaqueColors.Surface).navigationBarsPadding().padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        OutlinedTextField(
+            state = input,
+            placeholder = { Text("Escreva em ${languageName.lowercase()}…") },
+            lineLimits = TextFieldLineLimits.SingleLine,
+            shape = MaterialTheme.shapes.extraLarge,
+            colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = SotaqueColors.Line, focusedBorderColor = SotaqueColors.Floresta),
+            modifier = Modifier.weight(1f),
+        )
+        val typed = input.text.isNotBlank()
+        Box(
+            Modifier
+                .size(52.dp)
+                .background(if (typed) SotaqueColors.Floresta else SotaqueColors.Mostarda, CircleShape)
+                .clickable(enabled = !sending) {
+                    if (typed) {
+                        onSend(input.text.toString())
+                        input.clearText()
+                    } else {
+                        onVoice()
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (typed) Text("➤", color = SotaqueColors.Creme) else MicIcon(SotaqueColors.Floresta)
+        }
+    }
+}
+
+@Composable
+private fun ChatHeader(header: Route.Chat, onBack: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(SotaqueColors.Surface).border(1.dp, SotaqueColors.Line).padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        TextButton(onClick = onBack) { Text("‹", color = SotaqueColors.Ink, style = MaterialTheme.typography.headlineSmall) }
+        languageArt(header.languageCode)?.let { CircleArt(it.tutor, 40.dp) }
+        Column {
+            Text(header.tutorName, style = MaterialTheme.typography.titleMedium)
+            Text("${header.languageName} · ${header.level}", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+        }
+    }
+}

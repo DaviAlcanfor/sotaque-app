@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -71,7 +72,15 @@ private fun LanguagePickerContent(state: LanguagePickerUiState, languages: List<
         Text("Seu nível", style = MaterialTheme.typography.labelMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CefrLevels.forEach { level ->
-                FilterChip(selected = level == state.level, onClick = { viewModel.onSelectLevel(level) }, label = { Text(level) })
+                FilterChip(
+                    selected = level == state.level,
+                    onClick = { viewModel.onSelectLevel(level) },
+                    label = { Text(level) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = SotaqueColors.Floresta,
+                        selectedLabelColor = SotaqueColors.Creme,
+                    ),
+                )
             }
         }
 

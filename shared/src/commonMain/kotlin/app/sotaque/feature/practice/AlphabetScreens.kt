@@ -34,6 +34,7 @@ import app.sotaque.designsystem.ArabicText
 import app.sotaque.designsystem.ButtonKind
 import app.sotaque.designsystem.CircleArt
 import app.sotaque.designsystem.ExerciseBar
+import app.sotaque.designsystem.LightStatusBarIcons
 import app.sotaque.designsystem.ProgressTrack
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.SqButton
@@ -44,6 +45,7 @@ import app.sotaque.resources.tutor_layla
 /** Trilha do alfabeto árabe: lições de três letras, cada uma liberada pela anterior. */
 @Composable
 fun AlphabetTrackScreen(onBack: () -> Unit, onOpenLesson: () -> Unit) {
+    LightStatusBarIcons()
     LazyColumn(
         Modifier.fillMaxSize().background(SotaqueColors.Background).navigationBarsPadding(),
         contentPadding = PaddingValues(bottom = 16.dp),

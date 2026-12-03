@@ -39,6 +39,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.sotaque.designsystem.CircleArt
+import app.sotaque.designsystem.LightStatusBarIcons
 import app.sotaque.designsystem.MicIcon
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.resources.Res
@@ -52,6 +53,7 @@ fun VoiceScreen(onBack: () -> Unit) {
     var captions by remember { mutableStateOf(true) }
     val press = remember { MutableInteractionSource() }
     val listening by press.collectIsPressedAsState()
+    LightStatusBarIcons()
 
     Column(
         Modifier.fillMaxSize().background(SotaqueColors.Floresta).statusBarsPadding().navigationBarsPadding().padding(16.dp),

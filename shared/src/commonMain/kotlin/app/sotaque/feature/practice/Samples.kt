@@ -2,19 +2,8 @@ package app.sotaque.feature.practice
 
 /**
  * Conteúdo de amostra das telas de prática. Fica aqui até as telas falarem com o agents
- * (voz, quiz) e com o core-api (progresso, lembretes). Conversa e revisão já usam o core-api.
+ * (voz) e com o core-api (alfabeto, lembretes). Conversa, revisão, quiz e progresso já usam o core-api.
  */
-
-data class QuizQuestion(val before: String, val after: String, val translation: String, val options: List<String>, val answer: String, val why: String)
-
-val SampleQuiz = QuizQuestion(
-    before = "Hier, nous",
-    after = "au marché.",
-    translation = "Ontem, nós fomos ao mercado.",
-    options = listOf("allons", "sommes allés", "avons allé", "irons"),
-    answer = "sommes allés",
-    why = "Aller usa être no passé composé, e o particípio concorda: nous sommes allés.",
-)
 
 data class LetterLesson(val letter: String, val name: String, val sound: String, val forms: List<Pair<String, String>>, val example: String, val exampleSays: String)
 

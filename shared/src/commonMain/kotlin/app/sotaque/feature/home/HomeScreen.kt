@@ -165,7 +165,7 @@ private fun practiceTiles(content: HomeContent): List<PracticeTile> = buildList 
     add(PracticeTile("Conversar", "com ${language.tutorName}", chat, SotaqueColors.Floresta, dark = true))
     add(PracticeTile("Por voz", "fale e ouça", Route.Voice, SotaqueColors.Mostarda))
     add(PracticeTile("Revisão do dia", "cartas que vencem hoje", Route.Review(content.language.code), SotaqueColors.MostardaSoft))
-    add(PracticeTile("Quiz rápido", "5 perguntas", Route.Quiz, SotaqueColors.SuccessSoft))
+    add(PracticeTile("Quiz rápido", "com os seus cartões", Route.Quiz(language.code), SotaqueColors.SuccessSoft))
     if (content.language.writingSystem == "different_alphabet") {
         add(PracticeTile("Alfabeto", "3 letras por lição", Route.AlphabetTrack, SotaqueColors.Surface))
     }

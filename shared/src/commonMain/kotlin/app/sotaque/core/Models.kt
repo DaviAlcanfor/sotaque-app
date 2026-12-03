@@ -116,3 +116,14 @@ data class Progress(
     val week: List<DayActivity>,
     val mistakes: List<MistakeCount>,
 )
+
+/** Pergunta do quiz; a resposta volta como revisão do cartão (`card_id`). */
+@Serializable
+data class QuizQuestion(
+    @SerialName("card_id") val cardId: Int,
+    val instruction: String,
+    val prompt: String,
+    val options: List<String>,
+    val answer: Int,
+    val note: String = "",
+)

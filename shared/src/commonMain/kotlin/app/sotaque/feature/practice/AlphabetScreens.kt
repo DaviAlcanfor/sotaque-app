@@ -24,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,6 +39,7 @@ import app.sotaque.designsystem.LightStatusBarIcons
 import app.sotaque.designsystem.ProgressTrack
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.SqButton
+import app.sotaque.designsystem.arabicFamily
 import app.sotaque.designsystem.TicoSays
 import app.sotaque.resources.Res
 import app.sotaque.resources.tutor_layla
@@ -118,17 +120,32 @@ private fun TrackRow(step: AlphabetStep, onOpen: () -> Unit) {
     }
 }
 
-/** Lição do alfabeto: a letra grande, o som em português, as formas por posição e uma palavra de exemplo. */
+/**
+ * Lição do alfabeto, em duas etapas por letra: conhecer (a letra grande, o som em português, as
+ * formas por posição e uma palavra de exemplo) e traçar (desenhar a letra por cima da guia).
+ */
 @Composable
 fun AlphabetLessonScreen(onClose: () -> Unit) {
     var index by remember { mutableIntStateOf(0) }
+    var tracing by remember(index) { mutableStateOf(false) }
     val letter = SampleLetters[index]
+    val next: () -> Unit = { if (index < SampleLetters.lastIndex) index++ else onClose() }
+    val nextLabel = if (index < SampleLetters.lastIndex) "Próxima letra" else "Concluir lição"
 
     Column(
         Modifier.fillMaxSize().background(SotaqueColors.Background).statusBarsPadding().navigationBarsPadding().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         ExerciseBar(onClose, "Lição 3 · ${index + 1}/${SampleLetters.size}", progress = (index + 1) / SampleLetters.size.toFloat())
+
+        if (tracing) {
+            Text("Desenhe ${letter.name} por cima da guia", style = MaterialTheme.typography.titleMedium)
+            Text("Comece pelo traço principal e não esqueça os pontos.", style = MaterialTheme.typography.bodyMedium, color = SotaqueColors.InkMuted)
+            TracingPad(letter.letter, arabicFamily())
+            Spacer(Modifier.weight(1f))
+            SqButton(nextLabel, onClick = next)
+            return@Column
+        }
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             ArabicText(letter.letter, MaterialTheme.typography.displaySmall.copy(fontSize = 96.sp, lineHeight = 120.sp))
@@ -165,9 +182,7 @@ fun AlphabetLessonScreen(onClose: () -> Unit) {
         }
 
         Spacer(Modifier.weight(1f))
-        SqButton(
-            if (index < SampleLetters.lastIndex) "Próxima letra" else "Concluir lição",
-            onClick = { if (index < SampleLetters.lastIndex) index++ else onClose() },
-        )
+        SqButton("✍ Praticar o traçado", onClick = { tracing = true }, kind = ButtonKind.Accent)
+        SqButton(nextLabel, onClick = next, kind = ButtonKind.Secondary)
     }
 }

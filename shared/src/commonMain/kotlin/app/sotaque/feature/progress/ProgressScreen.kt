@@ -35,6 +35,7 @@ import app.sotaque.designsystem.ProgressTrack
 import app.sotaque.designsystem.ScreenHeader
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.TicoSays
+import kotlin.math.roundToInt
 
 /** Progresso no idioma: sequência, cartões, acerto, atividade da semana e onde mais erra. */
 @Composable
@@ -70,7 +71,7 @@ private fun ProgressContent(progress: Progress, tutorName: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Stat("${progress.streakDays}", if (progress.streakDays == 1) "dia seguido" else "dias seguidos", SotaqueColors.Mostarda, Modifier.weight(1f))
         Stat("${progress.cardsTotal}", if (progress.cardsTotal == 1) "cartão" else "cartões", SotaqueColors.SuccessSoft, Modifier.weight(1f))
-        Stat(progress.accuracy?.let { "${(it * 100).toInt()}%" } ?: "–", "de acerto", SotaqueColors.MostardaSoft, Modifier.weight(1f))
+        Stat(progress.accuracy?.let { "${(it * 100).roundToInt()}%" } ?: "–", "de acerto", SotaqueColors.MostardaSoft, Modifier.weight(1f))
     }
 
     if (progress.week.all { it.activities == 0 } && progress.cardsTotal == 0) {
@@ -118,7 +119,7 @@ private fun ProgressContent(progress: Progress, tutorName: String) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(mistakeLabel(mistake.category), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(130.dp))
                     ProgressTrack(mistake.count / top, Modifier.weight(1f), color = SotaqueColors.Mostarda)
-                    Text("${(mistake.count / total * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+                    Text("${(mistake.count / total * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
                 }
             }
             Text("Nas correções dos últimos 30 dias.", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)

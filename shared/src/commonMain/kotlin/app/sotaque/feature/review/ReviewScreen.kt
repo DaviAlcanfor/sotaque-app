@@ -1,0 +1,125 @@
+package app.sotaque.feature.review
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.sotaque.core.Loadable
+import app.sotaque.core.ReviewCard
+import app.sotaque.core.ReviewResult
+import app.sotaque.designsystem.ButtonKind
+import app.sotaque.designsystem.ErrorScreen
+import app.sotaque.designsystem.ExerciseBar
+import app.sotaque.designsystem.LoadingScreen
+import app.sotaque.designsystem.SotaqueColors
+import app.sotaque.designsystem.SqButton
+import app.sotaque.designsystem.TicoSays
+
+/** Revisão do dia: toque para virar, diga como foi, a próxima carta entra no lugar. */
+@Composable
+fun ReviewScreen(viewModel: ReviewViewModel, onClose: () -> Unit, onLoggedOut: () -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    when (val content = state) {
+        Loadable.Loading -> LoadingScreen()
+        is Loadable.Failed -> if (content.sessionExpired) {
+            LaunchedEffect(Unit) { onLoggedOut() }
+        } else {
+            ErrorScreen(content.message, viewModel::refresh)
+        }
+        is Loadable.Loaded -> ReviewContent(content.value, viewModel, onClose)
+    }
+}
+
+@Composable
+private fun ReviewContent(session: ReviewSession, viewModel: ReviewViewModel, onClose: () -> Unit) {
+    val card = session.current
+
+    Column(
+        Modifier.fillMaxSize().background(SotaqueColors.Background).statusBarsPadding().navigationBarsPadding().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        val counter = if (card == null) "${session.answered}/${session.total}" else "${session.answered + 1}/${session.total}"
+        ExerciseBar(onClose, counter, progress = session.progress)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Revisão do dia", style = MaterialTheme.typography.headlineMedium)
+            Text("Cartas que vencem hoje", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+        }
+
+        if (card == null) {
+            Finished(session.answered, onClose)
+            return@Column
+        }
+
+        Flashcard(card, session.flipped, onFlip = viewModel::flip)
+
+        Spacer(Modifier.weight(1f))
+        Text("Você lembrou?", style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.CenterHorizontally))
+        val ready = session.flipped && !session.sending
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SqButton("Errei", { viewModel.answer(ReviewResult.Again) }, Modifier.weight(1f), kind = ButtonKind.Secondary, enabled = ready)
+            SqButton("Difícil", { viewModel.answer(ReviewResult.Hard) }, Modifier.weight(1f), kind = ButtonKind.Accent, enabled = ready)
+            SqButton("Lembrei", { viewModel.answer(ReviewResult.Good) }, Modifier.weight(1f), enabled = ready)
+        }
+    }
+}
+
+@Composable
+private fun Flashcard(card: ReviewCard, flipped: Boolean, onFlip: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 220.dp)
+            .background(if (flipped) SotaqueColors.Floresta else SotaqueColors.Surface, MaterialTheme.shapes.large)
+            .border(2.dp, if (flipped) SotaqueColors.FlorestaEdge else SotaqueColors.Line, MaterialTheme.shapes.large)
+            .clickable(onClick = onFlip)
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+    ) {
+        if (!flipped) {
+            Text(card.front, style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
+            Text("Toque para ver a tradução", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+        } else {
+            Text(card.front, style = MaterialTheme.typography.titleMedium, color = SotaqueColors.Salvia)
+            Text(card.back, style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp), color = SotaqueColors.Creme, textAlign = TextAlign.Center)
+            if (card.note.isNotBlank()) {
+                Text(card.note, style = MaterialTheme.typography.bodyMedium, color = SotaqueColors.Creme, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Finished(answered: Int, onClose: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        TicoSays(
+            if (answered == 0) {
+                "Nada para revisar agora. Guarde expressões nas lições e elas voltam aqui no dia certo."
+            } else {
+                "Pronto! $answered ${if (answered == 1) "carta revisada" else "cartas revisadas"}. Até amanhã."
+            },
+        )
+        SqButton("Voltar", onClose, kind = ButtonKind.Secondary)
+    }
+}

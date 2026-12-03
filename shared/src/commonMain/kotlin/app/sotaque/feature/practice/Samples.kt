@@ -2,7 +2,7 @@ package app.sotaque.feature.practice
 
 /**
  * Conteúdo de amostra das telas de prática. Fica aqui até as telas falarem com o agents
- * (conversa, voz, revisão, quiz) e com o core-api (progresso, lembretes).
+ * (conversa, voz, quiz) e com o core-api (progresso, lembretes). A revisão já usa o core-api.
  */
 
 sealed interface ChatLine {
@@ -19,14 +19,6 @@ val SampleChat: List<ChatLine> = listOf(
     ChatLine.Tutor("Super ! Quel film vous avez vu ?"),
     ChatLine.Learner("Nous avons vu un film d'horreur. C'était génial !"),
     ChatLine.Note("✓ Sem erros. Missão concluída, streak +1"),
-)
-
-data class ReviewCard(val front: String, val back: String, val note: String, val tip: String)
-
-val SampleCards: List<ReviewCard> = listOf(
-    ReviewCard("je suis allé", "eu fui", "Passé composé com être: verbos de movimento.", "Pense em \"sui\" de sushi indo a pé: je suis allé."),
-    ReviewCard("la plage", "a praia", "Plage é feminino: à la plage.", "Praia e plage: as duas são femininas."),
-    ReviewCard("j'ai faim", "estou com fome", "Fome, em francês, se tem: avoir faim.", "Em francês você tem fome, não está com ela."),
 )
 
 data class QuizQuestion(val before: String, val after: String, val translation: String, val options: List<String>, val answer: String, val why: String)

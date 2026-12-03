@@ -57,3 +57,24 @@ data class Me(
 )
 
 val CefrLevels = listOf("A1", "A2", "B1", "B2")
+
+/** Cartão de revisão; a próxima data vem das caixas de Leitner do core-api. */
+@Serializable
+data class ReviewCard(
+    val id: Int,
+    val language: String,
+    val front: String,
+    val back: String,
+    val note: String,
+    val box: Int,
+    @SerialName("due_at") val dueAt: String,
+)
+
+@Serializable
+data class DueReviews(
+    @SerialName("due_total") val dueTotal: Int,
+    val cards: List<ReviewCard>,
+)
+
+/** Os três botões da revisão: Errei, Difícil e Lembrei. */
+enum class ReviewResult(val wire: String) { Again("again"), Hard("hard"), Good("good") }

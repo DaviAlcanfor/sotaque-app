@@ -51,6 +51,9 @@ private data class ErrorResponse(val errors: List<AllauthError> = emptyList())
 @Serializable
 private data class EnrollmentRequest(val level: String)
 
+@Serializable
+private data class ReviewAnswer(val result: String)
+
 val SotaqueJson = Json { ignoreUnknownKeys = true }
 
 fun sotaqueHttpClient(baseUrl: String, engine: HttpClient = HttpClient()): HttpClient =
@@ -89,6 +92,20 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
         http.get("api/v1/catalog/languages/$languageCode/lessons").bodyOrThrow()
 
     suspend fun lesson(id: Int): Lesson = http.get("api/v1/catalog/lessons/$id").bodyOrThrow()
+
+    /** Guarda a expressão para revisar; guardar de novo devolve o mesmo cartão. */
+    suspend fun saveExpression(expressionId: Int): ReviewCard =
+        http.post("api/v1/me/expressions/$expressionId/card") { withSession() }.bodyOrThrow()
+
+    suspend fun dueReviews(languageCode: String): DueReviews =
+        http.get("api/v1/me/languages/$languageCode/reviews") { withSession() }.bodyOrThrow()
+
+    suspend fun answerReview(cardId: Int, result: ReviewResult): ReviewCard =
+        http.post("api/v1/me/reviews/$cardId") {
+            withSession()
+            contentType(ContentType.Application.Json)
+            setBody(ReviewAnswer(result.wire))
+        }.bodyOrThrow()
 
     private suspend fun authenticate(action: String, credentials: Credentials) {
         val response = http.post("$AUTH_PATH/$action") {

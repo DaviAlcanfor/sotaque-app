@@ -28,8 +28,9 @@ import app.sotaque.feature.practice.ChatScreen
 import app.sotaque.feature.practice.ProgressScreen
 import app.sotaque.feature.practice.QuizScreen
 import app.sotaque.feature.practice.RemindersScreen
-import app.sotaque.feature.practice.ReviewScreen
 import app.sotaque.feature.practice.VoiceScreen
+import app.sotaque.feature.review.ReviewScreen
+import app.sotaque.feature.review.ReviewViewModel
 import app.sotaque.feature.start.StartScreen
 import app.sotaque.feature.start.StartViewModel
 
@@ -70,7 +71,14 @@ fun App(config: AppConfig) {
             }
             composable<Route.Chat> { ChatScreen(onBack = navController::popBackStack, onVoice = { navController.navigate(Route.Voice) }) }
             composable<Route.Voice> { VoiceScreen(onBack = navController::popBackStack) }
-            composable<Route.Review> { ReviewScreen(onClose = navController::popBackStack) }
+            composable<Route.Review> { entry ->
+                val code = entry.toRoute<Route.Review>().languageCode
+                ReviewScreen(
+                    viewModel { ReviewViewModel(api, code) },
+                    onClose = navController::popBackStack,
+                    onLoggedOut = { navController.replaceAll(Route.Login) },
+                )
+            }
             composable<Route.Quiz> { QuizScreen(onClose = navController::popBackStack) }
             composable<Route.Progress> { ProgressScreen(onBack = navController::popBackStack) }
             composable<Route.AlphabetTrack> {

@@ -28,7 +28,7 @@ sealed interface Route {
     data object Voice : Route
 
     @Serializable
-    data object Review : Route
+    data class Review(val languageCode: String) : Route
 
     @Serializable
     data object Quiz : Route

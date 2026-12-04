@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.sotaque.core.CoreApi
 import app.sotaque.core.LiveAudio
+import app.sotaque.core.LiveLine
 import app.sotaque.core.LiveSession
+import app.sotaque.core.LiveTranscript
 import app.sotaque.core.Loadable
 import app.sotaque.core.load
 import io.ktor.client.HttpClient
@@ -15,6 +17,7 @@ import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +25,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.concurrent.Volatile
+import kotlin.time.TimeSource
 
 enum class CallPhase { Connecting, Live, Ended }
 
@@ -38,6 +43,7 @@ data class LiveState(
 )
 
 private const val LISTENING = "…"
+private const val MAX_CALL_SECONDS = 4 * 60 * 60 // o limite do core-api
 
 /** Chamada de voz bate e volta: o core-api dá a chave efêmera e o app fala direto com o Realtime. */
 class LiveViewModel(
@@ -81,6 +87,8 @@ class LiveViewModel(
     private suspend fun talk(session: LiveSession, audio: LiveAudio) {
         // Microfone → WebSocket. Se a rede atrasar, perder áudio velho é melhor que acumular.
         val outgoing = Channel<ByteArray>(capacity = 50, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+        val transcript = CallTranscript()
+        val startedAt = TimeSource.Monotonic.markNow()
         try {
             http.webSocket(session.url, request = { header(HttpHeaders.Authorization, "Bearer ${session.clientSecret}") }) {
                 if (!audio.start { if (!muted) outgoing.trySend(it) }) {
@@ -91,7 +99,10 @@ class LiveViewModel(
                 send(Frame.Text(greetEvent()))
                 val sender = launch { for (pcm in outgoing) send(Frame.Text(appendAudioEvent(pcm))) }
                 for (frame in incoming) {
-                    if (frame is Frame.Text) parseRealtimeEvent(frame.readText())?.let { on(it, audio) }
+                    if (frame is Frame.Text) parseRealtimeEvent(frame.readText())?.let {
+                        transcript.record(it)
+                        on(it, audio)
+                    }
                 }
                 sender.cancel()
                 _state.update { it.copy(phase = CallPhase.Ended, tutorSpeaking = false) }
@@ -103,6 +114,16 @@ class LiveViewModel(
         } finally {
             audio.stop()
             outgoing.close()
+            save(transcript.finish(), startedAt.elapsedNow().inWholeSeconds.toInt().coerceAtMost(MAX_CALL_SECONDS))
+        }
+    }
+
+    /** Desligar (ou fechar a tela) cancela a chamada; o envio das falas não pode cair junto.
+     *  Falhou: a chamada já aconteceu, só não entra no histórico. */
+    private suspend fun save(lines: List<LiveLine>, seconds: Int) {
+        if (lines.isEmpty()) return
+        withContext(NonCancellable) {
+            runCatching { api.saveLiveTranscript(languageCode, LiveTranscript(lines, seconds)) }
         }
     }
 

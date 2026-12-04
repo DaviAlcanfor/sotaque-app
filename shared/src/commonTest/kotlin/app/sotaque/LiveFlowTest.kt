@@ -1,7 +1,9 @@
 package app.sotaque
 
 import app.sotaque.core.LiveAudio
+import app.sotaque.core.LiveLine
 import app.sotaque.feature.live.CallPhase
+import app.sotaque.feature.live.CallTranscript
 import app.sotaque.feature.live.LiveViewModel
 import app.sotaque.feature.live.RealtimeEvent
 import app.sotaque.feature.live.appendAudioEvent
@@ -67,6 +69,34 @@ class LiveFlowTest {
         assertNull(parseRealtimeEvent("""{"type": "conversation.item.input_audio_transcription.completed", "transcript": "  "}"""))
         assertNull(parseRealtimeEvent("""{"type": "rate_limits.updated"}"""))
         assertNull(parseRealtimeEvent("não é json"))
+    }
+
+    @Test
+    fun theCallBecomesLinesFromTheCaptions() {
+        val transcript = CallTranscript()
+        listOf(
+            RealtimeEvent.TutorStarted,
+            RealtimeEvent.TutorCaption("Salut ! "),
+            RealtimeEvent.TutorCaption("Ça va ?"),
+            RealtimeEvent.TutorDone,
+            RealtimeEvent.LearnerStarted,
+            RealtimeEvent.LearnerSaid("Ça va bien"),
+            RealtimeEvent.TutorStarted,
+            RealtimeEvent.TutorCaption("Super, et"),
+            RealtimeEvent.LearnerStarted, // interrompeu: fica o que o tutor já tinha dito
+            RealtimeEvent.TutorStarted,
+            RealtimeEvent.TutorCaption("Pardon"),
+        ).forEach(transcript::record)
+
+        assertEquals(
+            listOf(
+                LiveLine("assistant", "Salut ! Ça va ?"),
+                LiveLine("user", "Ça va bien"),
+                LiveLine("assistant", "Super, et"),
+                LiveLine("assistant", "Pardon"), // a última sai ao desligar
+            ),
+            transcript.finish(),
+        )
     }
 
     @Test

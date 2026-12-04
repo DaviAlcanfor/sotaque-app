@@ -128,6 +128,13 @@ data class QuizQuestion(
     val note: String = "",
 )
 
+/** Uma fala da chamada ao vivo, como a legenda mostrou; `role` como em [ChatMessage]. */
+@Serializable
+data class LiveLine(val role: String, val text: String)
+
+@Serializable
+data class LiveTranscript(val lines: List<LiveLine>, val seconds: Int)
+
 /** Chave efêmera do modo ao vivo: o app abre o WebSocket do OpenAI Realtime em [url] com ela. */
 @Serializable
 data class LiveSession(

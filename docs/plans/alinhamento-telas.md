@@ -10,7 +10,7 @@ divergência fica registrada aqui.
 | Tela | Referência | Distância | O que falta |
 |---|---|---|---|
 | Home | `Main` | **Grande** | Ver abaixo |
-| Progresso | `Progress` | **Grande** | Ver abaixo |
+| Progresso | `Progress` | Feito com os dados de hoje | Streak, semana em círculos, nível/cartões/acerto e a dica do Tico como na referência. "Rumo ao B1" virou "Seus cartões" (firmes) e "Onde você mais erra", até definirmos as barras por habilidade. Falta a barra inferior (passo 4) |
 | Quiz | `Quiz` | Feito | Cartão da pergunta, opções com selo A–D e faixa do resultado no rodapé. As perguntas continuam as do core-api ("O que quer dizer?", "Qual é a forma certa?"), não "Complete a frase" |
 | Lição do alfabeto | `AlphabetLesson` | Feito | Cartão central, formas em fundo afundado, exemplo com a letra destacada e a figura (só onde há pixel art). Conteúdo ainda de amostra |
 | Escolha de idioma | `Language` | Feito | Frase no idioma, tutor sob o avatar e a nota do fim. O seletor de nível fica (o app precisa dele; a referência não tem) |
@@ -69,5 +69,5 @@ por tópico.
 
 1. ~~Pequenos acertos: Conversa, Trilha, Escolha de idioma, Revisão.~~ Feito em 2026-12-03.
 2. ~~Lição do alfabeto e Quiz.~~ Feito em 2026-12-03.
-3. Progresso com os dados de hoje.
+3. ~~Progresso com os dados de hoje.~~ Feito em 2026-12-03.
 4. Home + barra inferior + Perfil, depois da decisão acima.

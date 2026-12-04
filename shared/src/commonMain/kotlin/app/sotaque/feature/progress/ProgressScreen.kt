@@ -6,15 +6,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,18 +22,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sotaque.core.Loadable
 import app.sotaque.core.Progress
 import app.sotaque.core.Route
+import app.sotaque.designsystem.CircleArt
 import app.sotaque.designsystem.ErrorScreen
 import app.sotaque.designsystem.LoadingScreen
 import app.sotaque.designsystem.ProgressTrack
 import app.sotaque.designsystem.ScreenHeader
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.TicoSays
+import app.sotaque.designsystem.languageArt
+import app.sotaque.designsystem.solidEdge
 import kotlin.math.roundToInt
 
 /** Progresso no idioma: sequência, cartões, acerto, atividade da semana e onde mais erra. */
@@ -52,7 +59,11 @@ fun ProgressScreen(viewModel: ProgressViewModel, header: Route.Progress, onBack:
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        ScreenHeader("Seu progresso", "${header.languageName} · ${header.level} · com ${header.tutorName}", onBack)
+        val streak = (state as? Loadable.Loaded)?.value?.streakDays
+        Row(verticalAlignment = Alignment.Bottom) {
+            Box(Modifier.weight(1f)) { ScreenHeader("Seu progresso", "${header.languageName} · ${header.level} · com ${header.tutorName}", onBack) }
+            streak?.let { StreakPill(it) }
+        }
 
         when (val content = state) {
             Loadable.Loading -> LoadingScreen()
@@ -61,91 +72,141 @@ fun ProgressScreen(viewModel: ProgressViewModel, header: Route.Progress, onBack:
             } else {
                 ErrorScreen(content.message, viewModel::refresh)
             }
-            is Loadable.Loaded -> ProgressContent(content.value, header.tutorName)
+            is Loadable.Loaded -> ProgressContent(content.value, header)
         }
     }
 }
 
 @Composable
-private fun ProgressContent(progress: Progress, tutorName: String) {
+private fun ProgressContent(progress: Progress, header: Route.Progress) {
+    Week(progress)
+
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Stat("${progress.streakDays}", if (progress.streakDays == 1) "dia seguido" else "dias seguidos", SotaqueColors.Mostarda, Modifier.weight(1f))
-        Stat("${progress.cardsTotal}", if (progress.cardsTotal == 1) "cartão" else "cartões", SotaqueColors.SuccessSoft, Modifier.weight(1f))
-        Stat(progress.accuracy?.let { "${(it * 100).roundToInt()}%" } ?: "–", "de acerto", SotaqueColors.MostardaSoft, Modifier.weight(1f))
+        Stat(header.level, "nível atual", Modifier.weight(1f))
+        Stat("${progress.cardsTotal}", if (progress.cardsTotal == 1) "cartão" else "cartões", Modifier.weight(1f))
+        Stat(progress.accuracy?.let { "${(it * 100).roundToInt()}%" } ?: "–", "acerto", Modifier.weight(1f))
     }
 
     if (progress.week.all { it.activities == 0 } && progress.cardsTotal == 0) {
-        TicoSays("Ainda não tem nada aqui. Converse com $tutorName ou guarde expressões das lições, e o progresso aparece.")
+        TicoSays("Ainda não tem nada aqui. Converse com ${header.tutorName} ou guarde expressões das lições, e o progresso aparece.")
         return
     }
 
-    Section("Atividades nesta semana") {
-        val max = progress.week.maxOf { it.activities }.coerceAtLeast(1).toFloat()
-        Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-            progress.week.forEachIndexed { i, day ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(if (day.activities > 0) "${day.activities}" else "", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
-                    Box(Modifier.width(28.dp).height(80.dp), contentAlignment = Alignment.BottomCenter) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .fillMaxHeight((day.activities / max).coerceAtLeast(.04f))
-                                .background(if (i == progress.week.lastIndex) SotaqueColors.Mostarda else SotaqueColors.Folha, MaterialTheme.shapes.small),
-                        )
-                    }
-                    Text(weekdayInitial(day.weekday), style = MaterialTheme.typography.labelMedium)
-                }
-            }
-        }
-        Text("Falas na conversa e cartões revisados por dia.", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
-    }
-
     if (progress.cardsTotal > 0) {
-        Section("Cartões firmes") {
-            ProgressTrack(progress.cardsMastered / progress.cardsTotal.toFloat())
-            Text(
-                "${progress.cardsMastered} de ${progress.cardsTotal} já voltam só depois de uma semana ou mais.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = SotaqueColors.InkMuted,
-            )
+        Section("Seus cartões", header.languageCode) {
+            Skill("Firmes", "${progress.cardsMastered} de ${progress.cardsTotal}", progress.cardsMastered / progress.cardsTotal.toFloat())
+            Text("Firme é o cartão que já volta só depois de uma semana ou mais.", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
         }
     }
 
     if (progress.mistakes.isNotEmpty()) {
-        Section("Onde você mais erra") {
+        Section("Onde você mais erra", header.languageCode.takeIf { progress.cardsTotal == 0 }) {
             val total = progress.mistakes.sumOf { it.count }.toFloat()
-            val top = progress.mistakes.first().count.toFloat()
             progress.mistakes.take(4).forEach { mistake ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(mistakeLabel(mistake.category), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(130.dp))
-                    ProgressTrack(mistake.count / top, Modifier.weight(1f), color = SotaqueColors.Mostarda)
-                    Text("${(mistake.count / total * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
-                }
+                val share = mistake.count / total
+                Skill(mistakeLabel(mistake.category), "${(share * 100).roundToInt()}%", share, SotaqueColors.Mostarda)
             }
             Text("Nas correções dos últimos 30 dias.", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+        }
+        TicoSays("Seu ponto fraco é ${mistakeLabel(progress.mistakes.first().category).lowercase()}. Bora conversar com ${header.tutorName} e praticar?")
+    }
+}
+
+/** A semana em círculos: amarelo com ✓ nos dias com prática; hoje pontilhado enquanto não pratica. */
+@Composable
+private fun Week(progress: Progress) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(SotaqueColors.Surface, MaterialTheme.shapes.medium)
+            .border(1.dp, SotaqueColors.Line, MaterialTheme.shapes.medium)
+            .padding(horizontal = 8.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        progress.week.forEachIndexed { i, day ->
+            val today = i == progress.week.lastIndex
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(
+                    Modifier
+                        .size(32.dp)
+                        .background(if (day.activities > 0) SotaqueColors.Mostarda else SotaqueColors.SurfaceSunk, CircleShape)
+                        .then(if (today && day.activities == 0) Modifier.dashedCircle(SotaqueColors.LineStrong) else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (day.activities > 0) Text("✓", style = MaterialTheme.typography.labelLarge, color = SotaqueColors.Floresta)
+                }
+                Text(
+                    if (today) "Hoje" else weekdayInitial(day.weekday),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (today) SotaqueColors.Ink else SotaqueColors.InkMuted,
+                )
+            }
         }
     }
 }
 
+private fun Modifier.dashedCircle(color: Color): Modifier = drawBehind {
+    val stroke = 2.dp.toPx()
+    drawCircle(
+        color,
+        radius = size.minDimension / 2 - stroke / 2,
+        style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
+    )
+}
+
 @Composable
-private fun Stat(value: String, label: String, color: Color, modifier: Modifier) {
-    Column(modifier.background(color, MaterialTheme.shapes.large).padding(14.dp)) {
-        Text(value, style = MaterialTheme.typography.headlineMedium)
-        Text(label, style = MaterialTheme.typography.labelMedium)
+private fun StreakPill(days: Int) {
+    Text(
+        "🔥 $days",
+        style = MaterialTheme.typography.titleMedium,
+        color = SotaqueColors.Floresta,
+        modifier = Modifier
+            .background(if (days > 0) SotaqueColors.Mostarda else SotaqueColors.SurfaceSunk, CircleShape)
+            .padding(start = 10.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+    )
+}
+
+@Composable
+private fun Stat(value: String, label: String, modifier: Modifier) {
+    Column(
+        modifier
+            .solidEdge(SotaqueColors.Line, 16.dp, depth = 2.dp)
+            .background(SotaqueColors.Surface, MaterialTheme.shapes.medium)
+            .border(1.dp, SotaqueColors.Line, MaterialTheme.shapes.medium)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(value, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, lineHeight = 30.sp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
     }
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+private fun Skill(label: String, value: String, fraction: Float, color: Color = SotaqueColors.Success) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row {
+            Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
+            Text(value, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
+        }
+        ProgressTrack(fraction, color = color)
+    }
+}
+
+@Composable
+private fun Section(title: String, flagOf: String?, content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
+            .solidEdge(SotaqueColors.Line, 28.dp, depth = 2.dp)
             .background(SotaqueColors.Surface, MaterialTheme.shapes.large)
             .border(1.dp, SotaqueColors.Line, MaterialTheme.shapes.large)
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            flagOf?.let { code -> languageArt(code)?.let { CircleArt(it.flag, 28.dp, pixelated = false) } }
+        }
         content()
     }
 }

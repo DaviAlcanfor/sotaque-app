@@ -22,6 +22,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
@@ -34,6 +37,11 @@ import org.jetbrains.compose.resources.imageResource
 import org.jetbrains.compose.resources.painterResource
 
 enum class ButtonKind { Primary, Accent, Secondary }
+
+/** Profundidade de cartão do design system (`box-shadow: 0 3px 0`): borda sólida embaixo, sem sombra difusa. */
+fun Modifier.solidEdge(color: Color, radius: Dp, depth: Dp = 3.dp): Modifier = drawBehind {
+    drawRoundRect(color, topLeft = Offset(0f, depth.toPx()), size = size, cornerRadius = CornerRadius(radius.toPx()))
+}
 
 /** Botão do design system: profundidade é uma borda sólida embaixo, nunca sombra difusa. */
 @Composable

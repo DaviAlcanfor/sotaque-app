@@ -13,10 +13,10 @@ divergência fica registrada aqui.
 | Progresso | `Progress` | **Grande** | Ver abaixo |
 | Quiz | `Quiz` | Média | Ver abaixo |
 | Lição do alfabeto | `AlphabetLesson` | Média | Ver abaixo |
-| Escolha de idioma | `Language` | Pequena | Frase de exemplo na língua sob cada idioma ("Bonjour, ça va ?"); nome do tutor sob o avatar; nota "Do A1 ao B2..." no fim |
-| Conversa | `Chat` | Pequena | Rótulo com o nome do tutor dentro do balão dele; balão do tutor branco com borda; botão do microfone verde-escuro (hoje mostarda); linha "Missão do dia" no cabeçalho quando houver missão |
-| Trilha do alfabeto | `AlphabetTrack` | Pequena | "6 de 28 letras" à direita da barra, dentro do cabeçalho; grupo com cartas vencidas com ✓ e "2 vencem hoje" em cinza (hoje número e texto vermelho); botão "Continuar lição" verde-escuro |
-| Revisão | `Review` | Pequena | Bandeira no cartão e dica do Tico (mnemônico) abaixo; o resto já bate |
+| Escolha de idioma | `Language` | Feito | Frase no idioma, tutor sob o avatar e a nota do fim. O seletor de nível fica (o app precisa dele; a referência não tem) |
+| Conversa | `Chat` | Feito, menos a missão | Falta "Missão do dia" no cabeçalho e a linha "Missão concluída": o app ainda não tem missão |
+| Trilha do alfabeto | `AlphabetTrack` | Feito | Visual igual; o conteúdo ainda é amostra (`Samples.kt`) |
+| Revisão | `Review` | Feito, menos o mnemônico | Falta a dica do Tico abaixo do cartão: o core-api não guarda mnemônico |
 | Ao vivo | `Voice` | Pequena, de propósito | A referência é "segure para falar"; o app usa microfone aberto com detecção de turno do Realtime (mais natural numa ligação). Falta a correção marcada na fala do aluno e a tradução da legenda |
 | Lembretes | `Notifications`, `NotificationPlan` | Não comparável | A referência é a notificação na tela de bloqueio e um plano em tabela; a tela de ajustes do app não tem referência. Pedir uma no artifact antes de mexer |
 
@@ -67,7 +67,7 @@ por tópico.
 
 ## Ordem sugerida
 
-1. Pequenos acertos que não dependem de decisão: Conversa, Trilha, Escolha de idioma, Revisão.
+1. ~~Pequenos acertos: Conversa, Trilha, Escolha de idioma, Revisão.~~ Feito em 2026-12-03.
 2. Lição do alfabeto e Quiz (só visual, mesmos dados).
 3. Progresso com os dados de hoje.
 4. Home + barra inferior + Perfil, depois da decisão acima.

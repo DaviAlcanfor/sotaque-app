@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -36,6 +37,7 @@ import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.SqButton
 import app.sotaque.designsystem.TicoSays
 import app.sotaque.designsystem.languageArt
+import app.sotaque.designsystem.solidEdge
 
 @Composable
 fun LanguagePickerScreen(viewModel: LanguagePickerViewModel, onEnrolled: (Route) -> Unit) {
@@ -84,6 +86,12 @@ private fun LanguagePickerContent(state: LanguagePickerUiState, languages: List<
             }
         }
 
+        Text(
+            "Do A1 ao B2. Chinês e árabe começam pela trilha do alfabeto. Dá para trocar depois na tela inicial.",
+            style = MaterialTheme.typography.labelMedium,
+            color = SotaqueColors.InkMuted,
+        )
+
         state.error?.let { Text(it, color = SotaqueColors.Danger) }
 
         SqButton(
@@ -102,16 +110,23 @@ private fun LanguageRow(language: Language, selected: Boolean, onClick: () -> Un
     Row(
         Modifier
             .fillMaxWidth()
+            .solidEdge(borderColor, 16.dp)
             .background(if (selected) SotaqueColors.MostardaSoft else SotaqueColors.Surface, MaterialTheme.shapes.medium)
             .border(2.dp, borderColor, MaterialTheme.shapes.medium)
             .clickable(role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .heightIn(min = 62.dp)
+            .padding(start = 12.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         art?.let { CircleArt(it.flag, 36.dp, pixelated = false) }
-        Text(language.name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-        art?.let { CircleArt(it.tutor, 36.dp) }
-        Text(language.tutorName, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+        Column(Modifier.weight(1f)) {
+            Text(language.name, style = MaterialTheme.typography.labelLarge)
+            art?.let { Text(it.greeting, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted) }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            art?.let { CircleArt(it.tutor, 36.dp) }
+            Text(language.tutorName, style = MaterialTheme.typography.labelSmall, color = SotaqueColors.InkMuted)
+        }
     }
 }

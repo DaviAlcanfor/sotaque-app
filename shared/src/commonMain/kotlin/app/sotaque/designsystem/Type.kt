@@ -50,6 +50,8 @@ fun sotaqueTypography(): Typography {
     val text = textFamily()
 
     return Typography(
+        // --text-target-lg: a frase no idioma estudado (cartão de revisão), em Figtree, não em Fraunces.
+        displayMedium = TextStyle(fontFamily = text, fontWeight = FontWeight.SemiBold, fontSize = 32.sp, lineHeight = 44.sp),
         displaySmall = TextStyle(fontFamily = display, fontWeight = FontWeight.ExtraBold, fontSize = 34.sp, lineHeight = 40.sp),
         headlineMedium = TextStyle(fontFamily = display, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp),
         headlineSmall = TextStyle(fontFamily = display, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp),

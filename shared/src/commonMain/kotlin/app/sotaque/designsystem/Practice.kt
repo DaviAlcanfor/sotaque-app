@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,17 +53,20 @@ fun ProgressTrack(fraction: Float, modifier: Modifier = Modifier, color: Color =
 
 /** Balão de conversa: tutor à esquerda em branco, aluno à direita em sálvia clara. */
 @Composable
-fun ChatBubble(text: String, fromTutor: Boolean, style: TextStyle = MaterialTheme.typography.bodyLarge) {
+fun ChatBubble(text: String, fromTutor: Boolean, style: TextStyle = MaterialTheme.typography.bodyLarge, who: String? = null) {
+    // A ponta do balão (canto de 4 dp) fica do lado de quem fala, como no `.sq-msg` do design system.
+    val shape = if (fromTutor) RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp) else RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp)
     Box(Modifier.fillMaxWidth(), contentAlignment = if (fromTutor) Alignment.CenterStart else Alignment.CenterEnd) {
-        Text(
-            text,
-            style = style,
-            modifier = Modifier
+        Column(
+            Modifier
                 .widthIn(max = 300.dp)
-                .background(if (fromTutor) SotaqueColors.Surface else SotaqueColors.SurfaceSunk, MaterialTheme.shapes.large)
-                .border(1.dp, if (fromTutor) SotaqueColors.Line else Color.Transparent, MaterialTheme.shapes.large)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-        )
+                .background(if (fromTutor) SotaqueColors.Surface else SotaqueColors.SurfaceSunk, shape)
+                .border(1.dp, if (fromTutor) SotaqueColors.Line else Color.Transparent, shape)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            who?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted) }
+            Text(text, style = style)
+        }
     }
 }
 
@@ -72,9 +76,9 @@ fun CorrectionCard(was: String, now: String, why: String, modifier: Modifier = M
     Column(
         modifier
             .fillMaxWidth()
-            .background(SotaqueColors.MostardaSoft, MaterialTheme.shapes.large)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .background(SotaqueColors.MostardaSoft, MaterialTheme.shapes.medium)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text("✏️ Correção", style = MaterialTheme.typography.labelMedium)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

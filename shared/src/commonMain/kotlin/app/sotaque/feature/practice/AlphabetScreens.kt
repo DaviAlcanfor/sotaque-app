@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.sotaque.designsystem.ArabicText
@@ -40,6 +43,7 @@ import app.sotaque.designsystem.ProgressTrack
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.SqButton
 import app.sotaque.designsystem.arabicFamily
+import app.sotaque.designsystem.solidEdge
 import app.sotaque.designsystem.TicoSays
 import app.sotaque.resources.Res
 import app.sotaque.resources.tutor_layla
@@ -51,7 +55,7 @@ fun AlphabetTrackScreen(onBack: () -> Unit, onOpenLesson: () -> Unit) {
     LazyColumn(
         Modifier.fillMaxSize().background(SotaqueColors.Background).navigationBarsPadding(),
         contentPadding = PaddingValues(bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
             Column(
@@ -70,8 +74,10 @@ fun AlphabetTrackScreen(onBack: () -> Unit, onOpenLesson: () -> Unit) {
                     }
                     CircleArt(Res.drawable.tutor_layla, 48.dp)
                 }
-                ProgressTrack(6 / 28f, color = SotaqueColors.Mostarda, track = SotaqueColors.FlorestaEdge)
-                Text("6 de 28 letras", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.Salvia)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ProgressTrack(6 / 28f, Modifier.weight(1f), color = SotaqueColors.Mostarda, track = SotaqueColors.Creme.copy(alpha = .15f))
+                    Text("6 de 28 letras", style = MaterialTheme.typography.labelLarge, color = SotaqueColors.Creme)
+                }
             }
         }
 
@@ -80,7 +86,7 @@ fun AlphabetTrackScreen(onBack: () -> Unit, onOpenLesson: () -> Unit) {
         item {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 TicoSays("3 letras por lição. Cada uma vira carta na sua revisão.")
-                SqButton("Continuar lição 3", onOpenLesson, kind = ButtonKind.Accent)
+                SqButton("Continuar lição 3", onOpenLesson)
             }
         }
     }
@@ -90,33 +96,33 @@ fun AlphabetTrackScreen(onBack: () -> Unit, onOpenLesson: () -> Unit) {
 private fun TrackRow(step: AlphabetStep, onOpen: () -> Unit) {
     val current = step.state == TrackState.Current
     val locked = step.state == TrackState.Locked
+    val done = step.state == TrackState.Reviewed || step.state == TrackState.Due
+    val shape = RoundedCornerShape(18.dp)
+    val edge = if (current) SotaqueColors.Ink else SotaqueColors.Line
     Row(
         Modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .background(if (current) SotaqueColors.MostardaSoft else SotaqueColors.Surface, MaterialTheme.shapes.large)
-            .border(if (current) 2.dp else 1.dp, if (current) SotaqueColors.Mostarda else SotaqueColors.Line, MaterialTheme.shapes.large)
+            .alpha(if (locked) .55f else 1f)
+            .solidEdge(if (locked) Color.Transparent else edge, 18.dp)
+            .background(if (current) SotaqueColors.MostardaSoft else SotaqueColors.Surface, shape)
+            .border(2.dp, edge, shape)
             .clickable(enabled = current, onClick = onOpen)
-            .padding(14.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(
-            Modifier.size(32.dp).background(if (locked) SotaqueColors.SurfaceSunk else SotaqueColors.Floresta, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(if (step.state == TrackState.Reviewed) "✓" else "${step.number}", color = if (locked) SotaqueColors.InkMuted else SotaqueColors.Creme, style = MaterialTheme.typography.labelLarge)
+        val (circle, number) = when {
+            done -> SotaqueColors.Success to SotaqueColors.Surface
+            current -> SotaqueColors.Floresta to SotaqueColors.Creme
+            else -> SotaqueColors.SurfaceSunk to SotaqueColors.InkMuted
         }
-        ArabicText(step.letters, MaterialTheme.typography.headlineSmall, Modifier.weight(1f), color = if (locked) SotaqueColors.LineStrong else SotaqueColors.Ink)
-        Text(
-            step.label,
-            style = MaterialTheme.typography.labelMedium,
-            color = when (step.state) {
-                TrackState.Due -> SotaqueColors.Danger
-                TrackState.Current -> SotaqueColors.Ink
-                else -> SotaqueColors.InkMuted
-            },
-        )
+        Box(Modifier.size(36.dp).background(circle, CircleShape), contentAlignment = Alignment.Center) {
+            Text(if (done) "✓" else "${step.number}", color = number, style = MaterialTheme.typography.labelLarge)
+        }
+        ArabicText(step.letters, MaterialTheme.typography.headlineSmall)
+        Spacer(Modifier.weight(1f))
+        Text(step.label, style = MaterialTheme.typography.labelMedium, color = if (current) SotaqueColors.Ink else SotaqueColors.InkMuted)
     }
 }
 

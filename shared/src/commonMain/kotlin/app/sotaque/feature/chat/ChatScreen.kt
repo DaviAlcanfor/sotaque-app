@@ -95,8 +95,8 @@ private fun Conversation(chat: ChatState, header: Route.Chat, onRetry: () -> Uni
     ) {
         items(chat.messages, key = { it.id }) { message ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChatBubble(message.text, fromTutor = message.fromTutor)
-                message.corrections.forEach { CorrectionCard(it.original, it.corrected, it.explanation) }
+                ChatBubble(message.text, fromTutor = message.fromTutor, who = header.tutorName.takeIf { message.fromTutor })
+                message.corrections.forEach { CorrectionCard(it.original, it.corrected, it.explanation, Modifier.padding(start = 34.dp)) }
             }
         }
         chat.pending?.let { text ->
@@ -128,7 +128,7 @@ private fun InputBar(languageName: String, sending: Boolean, onSend: (String) ->
     var recording by remember { mutableStateOf(false) }
 
     Row(
-        Modifier.fillMaxWidth().background(SotaqueColors.Surface).navigationBarsPadding().padding(12.dp),
+        Modifier.fillMaxWidth().background(SotaqueColors.Surface).border(1.dp, SotaqueColors.Line).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -136,8 +136,13 @@ private fun InputBar(languageName: String, sending: Boolean, onSend: (String) ->
             state = input,
             placeholder = { Text(if (recording) "Gravando… toque em ■ para enviar" else "Escreva em ${languageName.lowercase()}…") },
             lineLimits = TextFieldLineLimits.SingleLine,
-            shape = MaterialTheme.shapes.extraLarge,
-            colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = SotaqueColors.Line, focusedBorderColor = SotaqueColors.Floresta),
+            shape = MaterialTheme.shapes.medium,
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedBorderColor = SotaqueColors.LineStrong,
+                focusedBorderColor = SotaqueColors.Floresta,
+                unfocusedContainerColor = SotaqueColors.SurfaceSunk,
+                focusedContainerColor = SotaqueColors.SurfaceSunk,
+            ),
             enabled = !recording,
             modifier = Modifier.weight(1f),
         )
@@ -145,7 +150,7 @@ private fun InputBar(languageName: String, sending: Boolean, onSend: (String) ->
         val color = when {
             recording -> SotaqueColors.Danger
             typed -> SotaqueColors.Floresta
-            else -> SotaqueColors.Mostarda
+            else -> SotaqueColors.Floresta
         }
         Box(
             Modifier
@@ -169,7 +174,7 @@ private fun InputBar(languageName: String, sending: Boolean, onSend: (String) ->
             when {
                 recording -> Text("■", color = SotaqueColors.Creme)
                 typed -> Text("➤", color = SotaqueColors.Creme)
-                else -> MicIcon(SotaqueColors.Floresta)
+                else -> MicIcon(SotaqueColors.Creme)
             }
         }
     }

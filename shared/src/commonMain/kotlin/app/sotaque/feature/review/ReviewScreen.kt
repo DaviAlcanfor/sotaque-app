@@ -20,6 +20,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.sotaque.designsystem.solidEdge
+import app.sotaque.designsystem.languageArt
+import app.sotaque.designsystem.CircleArt
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -78,7 +84,7 @@ private fun ReviewContent(session: ReviewSession, viewModel: ReviewViewModel, on
         val ready = session.flipped && !session.sending
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SqButton("Errei", { viewModel.answer(ReviewResult.Again) }, Modifier.weight(1f), kind = ButtonKind.Secondary, enabled = ready)
-            SqButton("Difícil", { viewModel.answer(ReviewResult.Hard) }, Modifier.weight(1f), kind = ButtonKind.Accent, enabled = ready)
+            SqButton("Difícil", { viewModel.answer(ReviewResult.Hard) }, Modifier.weight(1f), kind = ButtonKind.Secondary, enabled = ready)
             SqButton("Lembrei", { viewModel.answer(ReviewResult.Good) }, Modifier.weight(1f), enabled = ready)
         }
     }
@@ -90,21 +96,23 @@ private fun Flashcard(card: ReviewCard, flipped: Boolean, onFlip: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = 220.dp)
-            .background(if (flipped) SotaqueColors.Floresta else SotaqueColors.Surface, MaterialTheme.shapes.large)
-            .border(2.dp, if (flipped) SotaqueColors.FlorestaEdge else SotaqueColors.Line, MaterialTheme.shapes.large)
+            .solidEdge(SotaqueColors.Line, 28.dp)
+            .background(SotaqueColors.Surface, MaterialTheme.shapes.large)
+            .border(2.dp, SotaqueColors.Line, MaterialTheme.shapes.large)
             .clickable(onClick = onFlip)
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
+        languageArt(card.language)?.let { CircleArt(it.flag, 36.dp, pixelated = false) }
+        Text(card.front, style = MaterialTheme.typography.displayMedium, textAlign = TextAlign.Center)
         if (!flipped) {
-            Text(card.front, style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
             Text("Toque para ver a tradução", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
         } else {
-            Text(card.front, style = MaterialTheme.typography.titleMedium, color = SotaqueColors.Salvia)
-            Text(card.back, style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp), color = SotaqueColors.Creme, textAlign = TextAlign.Center)
+            Box(Modifier.width(64.dp).height(2.dp).background(SotaqueColors.Line))
+            Text(card.back, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp), textAlign = TextAlign.Center)
             if (card.note.isNotBlank()) {
-                Text(card.note, style = MaterialTheme.typography.bodyMedium, color = SotaqueColors.Creme, textAlign = TextAlign.Center)
+                Text(card.note, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted, textAlign = TextAlign.Center)
             }
         }
     }

@@ -163,7 +163,8 @@ private fun practiceTiles(content: HomeContent): List<PracticeTile> = buildList 
     val language = content.language
     val chat = Route.Chat(language.code, language.name, language.tutorName, content.level)
     add(PracticeTile("Conversar", "com ${language.tutorName}", chat, SotaqueColors.Floresta, dark = true))
-    add(PracticeTile("Por voz", "fale e ouça", Route.Voice, SotaqueColors.Mostarda))
+    val voice = Route.Voice(language.code, language.name, language.tutorName, content.level)
+    add(PracticeTile("Ao vivo", "ligação com ${language.tutorName}", voice, SotaqueColors.Mostarda))
     add(PracticeTile("Revisão do dia", "cartas que vencem hoje", Route.Review(content.language.code), SotaqueColors.MostardaSoft))
     add(PracticeTile("Quiz rápido", "com os seus cartões", Route.Quiz(language.code), SotaqueColors.SuccessSoft))
     if (content.language.writingSystem == "different_alphabet") {

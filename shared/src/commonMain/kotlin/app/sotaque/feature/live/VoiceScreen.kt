@@ -1,10 +1,8 @@
-package app.sotaque.feature.practice
+package app.sotaque.feature.live
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,77 +32,80 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.sotaque.core.Route
+import app.sotaque.core.rememberLiveAudio
 import app.sotaque.designsystem.CircleArt
 import app.sotaque.designsystem.LightStatusBarIcons
 import app.sotaque.designsystem.MicIcon
 import app.sotaque.designsystem.SotaqueColors
-import app.sotaque.resources.Res
-import app.sotaque.resources.tutor_camille
+import app.sotaque.designsystem.languageArt
+import kotlinx.coroutines.delay
 
 private val WaveBars = listOf(10, 22, 14, 30, 18, 36, 24, 12, 28, 16, 8)
 
-/** Conversa por voz: segure para falar, a transcrição aparece com o erro marcado e a legenda do tutor. */
+/** Chamada ao vivo com o tutor: microfone aberto, o tutor responde e pode ser interrompido. */
 @Composable
-fun VoiceScreen(onBack: () -> Unit) {
+fun VoiceScreen(viewModel: LiveViewModel, header: Route.Voice, onBack: () -> Unit, onLoggedOut: () -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val audio = rememberLiveAudio()
     var captions by remember { mutableStateOf(true) }
-    val press = remember { MutableInteractionSource() }
-    val listening by press.collectIsPressedAsState()
+    var seconds by remember { mutableIntStateOf(0) }
+    val close = { viewModel.hangUp(); onBack() }
     LightStatusBarIcons()
+
+    LaunchedEffect(Unit) { viewModel.connect(audio) }
+    LaunchedEffect(state.sessionExpired) { if (state.sessionExpired) onLoggedOut() }
+    LaunchedEffect(state.phase) {
+        while (state.phase == CallPhase.Live) {
+            delay(1_000)
+            seconds++
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().background(SotaqueColors.Floresta).statusBarsPadding().navigationBarsPadding().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("⌄", color = SotaqueColors.Salvia, style = MaterialTheme.typography.headlineSmall) }
-            Text("Francês · A2 · 04:12", color = SotaqueColors.Salvia, style = MaterialTheme.typography.labelMedium)
+            TextButton(onClick = close) { Text("⌄", color = SotaqueColors.Salvia, style = MaterialTheme.typography.headlineSmall) }
+            Text(
+                "${header.languageName} · ${header.level} · ${status(state.phase, seconds)}",
+                color = SotaqueColors.Salvia,
+                style = MaterialTheme.typography.labelMedium,
+            )
         }
 
         Spacer(Modifier.height(24.dp))
+        val glow = if (state.tutorSpeaking) .7f else .3f
         Box(
             Modifier
                 .size(200.dp)
-                .background(Brush.radialGradient(listOf(SotaqueColors.Mostarda.copy(alpha = .55f), Color.Transparent)), CircleShape)
+                .background(Brush.radialGradient(listOf(SotaqueColors.Mostarda.copy(alpha = glow), Color.Transparent)), CircleShape)
                 .border(1.dp, SotaqueColors.Mostarda.copy(alpha = .4f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            CircleArt(Res.drawable.tutor_camille, 120.dp)
+            languageArt(header.languageCode)?.let { CircleArt(it.tutor, 120.dp) }
         }
-        Text("Camille", style = MaterialTheme.typography.headlineSmall, color = SotaqueColors.Creme, modifier = Modifier.padding(top = 12.dp))
+        Text(header.tutorName, style = MaterialTheme.typography.headlineSmall, color = SotaqueColors.Creme, modifier = Modifier.padding(top = 12.dp))
         Row(Modifier.padding(top = 12.dp).height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             WaveBars.forEach { h ->
-                Box(Modifier.width(4.dp).height(if (listening) (h / 2).dp else h.dp).background(SotaqueColors.Mostarda, RoundedCornerShape(2.dp)))
+                val height = if (state.tutorSpeaking) h.dp else (h / 4).dp
+                Box(Modifier.width(4.dp).height(height).background(SotaqueColors.Mostarda, RoundedCornerShape(2.dp)))
             }
         }
 
         Spacer(Modifier.weight(1f))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Transcript(
-                who = "Você",
-                body = buildAnnotatedString {
-                    append("Hier, je ")
-                    withStyle(SpanStyle(color = Color(0xFFF2A08C), textDecoration = TextDecoration.LineThrough)) { append("vais") }
-                    append(" ")
-                    withStyle(SpanStyle(color = SotaqueColors.Mostarda)) { append("suis allé") }
-                    append(" au marché avec ma sœur.")
-                },
-                dark = true,
-            )
+            state.error?.let { error ->
+                Caption("Ops", error, dark = true)
+                TextButton(onClick = { seconds = 0; viewModel.connect(audio) }) { Text("Tentar de novo", color = SotaqueColors.Mostarda) }
+            }
             if (captions) {
-                Transcript(
-                    who = "Camille · legenda",
-                    body = buildAnnotatedString {
-                        append("Ah, sympa ! Qu'est-ce que vous avez acheté ?\n")
-                        withStyle(SpanStyle(color = SotaqueColors.InkMuted)) { append("Que legal! O que vocês compraram?") }
-                    },
-                    dark = false,
-                )
+                if (state.you.isNotEmpty()) Caption("Você", state.you, dark = true)
+                if (state.tutor.isNotEmpty()) Caption("${header.tutorName} · legenda", state.tutor, dark = false)
             }
         }
 
@@ -114,18 +117,29 @@ fun VoiceScreen(onBack: () -> Unit) {
             VoiceControl("Legenda", 52.dp, if (captions) SotaqueColors.Salvia else SotaqueColors.FlorestaEdge, onClick = { captions = !captions }) {
                 Text("CC", color = SotaqueColors.Floresta, style = MaterialTheme.typography.labelLarge)
             }
-            VoiceControl(if (listening) "Ouvindo…" else "Segure para falar", 76.dp, SotaqueColors.Mostarda, interaction = press) {
-                MicIcon(SotaqueColors.Floresta, 32.dp)
+            VoiceControl(
+                if (state.muted) "Microfone mudo" else "Fale à vontade",
+                76.dp,
+                if (state.muted) SotaqueColors.FlorestaEdge else SotaqueColors.Mostarda,
+                onClick = viewModel::toggleMute,
+            ) {
+                MicIcon(if (state.muted) SotaqueColors.Salvia else SotaqueColors.Floresta, 32.dp)
             }
-            VoiceControl("Encerrar", 52.dp, SotaqueColors.Danger, onClick = onBack) {
+            VoiceControl("Encerrar", 52.dp, SotaqueColors.Danger, onClick = close) {
                 Text("✕", color = SotaqueColors.Creme, style = MaterialTheme.typography.titleMedium)
             }
         }
     }
 }
 
+private fun status(phase: CallPhase, seconds: Int): String = when (phase) {
+    CallPhase.Connecting -> "chamando…"
+    CallPhase.Live -> "${seconds / 60}".padStart(2, '0') + ":" + "${seconds % 60}".padStart(2, '0')
+    CallPhase.Ended -> "encerrada"
+}
+
 @Composable
-private fun Transcript(who: String, body: androidx.compose.ui.text.AnnotatedString, dark: Boolean) {
+private fun Caption(who: String, text: String, dark: Boolean) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -134,24 +148,14 @@ private fun Transcript(who: String, body: androidx.compose.ui.text.AnnotatedStri
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(who, style = MaterialTheme.typography.labelMedium, color = if (dark) SotaqueColors.Salvia else SotaqueColors.InkMuted)
-        Text(body, style = MaterialTheme.typography.bodyLarge, color = if (dark) SotaqueColors.Creme else SotaqueColors.Ink)
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = if (dark) SotaqueColors.Creme else SotaqueColors.Ink)
     }
 }
 
 @Composable
-private fun VoiceControl(
-    label: String,
-    size: Dp,
-    color: Color,
-    onClick: () -> Unit = {},
-    interaction: MutableInteractionSource? = null,
-    icon: @Composable () -> Unit,
-) {
+private fun VoiceControl(label: String, size: Dp, color: Color, onClick: () -> Unit, icon: @Composable () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(
-            Modifier.size(size).background(color, CircleShape).clickable(interactionSource = interaction, indication = null, onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) { icon() }
+        Box(Modifier.size(size).background(color, CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) { icon() }
         Text(label, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.Creme)
     }
 }

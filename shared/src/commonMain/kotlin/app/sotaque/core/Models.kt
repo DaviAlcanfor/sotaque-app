@@ -127,3 +127,11 @@ data class QuizQuestion(
     val answer: Int,
     val note: String = "",
 )
+
+/** Chave efêmera do modo ao vivo: o app abre o WebSocket do OpenAI Realtime em [url] com ela. */
+@Serializable
+data class LiveSession(
+    @SerialName("client_secret") val clientSecret: String,
+    @SerialName("expires_at") val expiresAt: Long,
+    val url: String,
+)

@@ -12,6 +12,8 @@ import app.sotaque.core.CoreApi
 import app.sotaque.core.Route
 import app.sotaque.core.SessionStore
 import app.sotaque.core.sotaqueHttpClient
+import app.sotaque.feature.live.LiveViewModel
+import app.sotaque.feature.live.VoiceScreen
 import app.sotaque.designsystem.SotaqueTheme
 import app.sotaque.feature.auth.AuthViewModel
 import app.sotaque.feature.auth.LoginScreen
@@ -31,7 +33,6 @@ import app.sotaque.feature.quiz.QuizScreen
 import app.sotaque.feature.quiz.QuizViewModel
 import app.sotaque.feature.progress.ProgressViewModel
 import app.sotaque.feature.practice.RemindersScreen
-import app.sotaque.feature.practice.VoiceScreen
 import app.sotaque.feature.review.ReviewScreen
 import app.sotaque.feature.review.ReviewViewModel
 import app.sotaque.feature.start.StartScreen
@@ -42,7 +43,8 @@ class AppConfig(val apiBaseUrl: String, val sessionStore: SessionStore)
 
 @Composable
 fun App(config: AppConfig) {
-    val api = remember(config) { CoreApi(sotaqueHttpClient(config.apiBaseUrl), config.sessionStore) }
+    val http = remember(config) { sotaqueHttpClient(config.apiBaseUrl) }
+    val api = remember(config) { CoreApi(http, config.sessionStore) }
     val navController = rememberNavController()
 
     SotaqueTheme {
@@ -81,7 +83,15 @@ fun App(config: AppConfig) {
                     onLoggedOut = { navController.replaceAll(Route.Login) },
                 )
             }
-            composable<Route.Voice> { VoiceScreen(onBack = navController::popBackStack) }
+            composable<Route.Voice> { entry ->
+                val header = entry.toRoute<Route.Voice>()
+                VoiceScreen(
+                    viewModel { LiveViewModel(api, http, header.languageCode) },
+                    header,
+                    onBack = navController::popBackStack,
+                    onLoggedOut = { navController.replaceAll(Route.Login) },
+                )
+            }
             composable<Route.Review> { entry ->
                 val code = entry.toRoute<Route.Review>().languageCode
                 ReviewScreen(

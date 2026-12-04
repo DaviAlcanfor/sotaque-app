@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.delete
 import io.ktor.client.request.forms.formData
@@ -67,6 +68,7 @@ fun sotaqueHttpClient(baseUrl: String, engine: HttpClient = HttpClient()): HttpC
     engine.config {
         expectSuccess = false
         install(ContentNegotiation) { json(SotaqueJson) }
+        install(WebSockets) // modo ao vivo: o WebSocket do Realtime
         defaultRequest { url(baseUrl) }
     }
 
@@ -146,6 +148,10 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
                 )
             },
         ) { withSession() }.bodyOrThrow()
+
+    /** Abre uma chamada ao vivo: a chave efêmera vale só para conectar, por poucos minutos. */
+    suspend fun startLive(languageCode: String): LiveSession =
+        http.post("api/v1/me/languages/$languageCode/live") { withSession() }.bodyOrThrow()
 
     private suspend fun authenticate(action: String, credentials: Credentials) {
         val response = http.post("$AUTH_PATH/$action") {

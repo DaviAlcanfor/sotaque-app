@@ -37,11 +37,11 @@ Estado: **protótipo**, Android primeiro. O iOS já está no código comum, mas 
 | Home com os tópicos e os atalhos de prática | `Main.dc.html` | Pronta (sem streak nem missão ainda) |
 | Lição com as expressões | | Pronta, com árabe da direita para a esquerda |
 | Conversa com correção | `Chat.dc.html` | Pronta, com o core-api: texto e áudio gravado (Android; iOS ainda não grava) |
-| Modo voz (tela cheia) | `Voice.dc.html` | Visual, com amostra |
+| Modo ao vivo (ligação com o tutor) | `Voice.dc.html` | Pronta, com o OpenAI Realtime: microfone aberto, interrupção, legenda e mudo (Android; iOS ainda não) |
 | Revisão (flashcard) | `Review.dc.html` | Pronta, com o core-api: cartões das lições e das correções |
-| Quiz | `Quiz.dc.html` | Visual, com amostra |
-| Trilha e lição do alfabeto | `AlphabetTrack.dc.html`, `AlphabetLesson.dc.html` | Visual, com amostra |
-| Progresso | `Progress.dc.html` | Visual, com amostra |
+| Quiz | `Quiz.dc.html` | Pronta, com o core-api: perguntas dos cartões do aluno |
+| Trilha e lição do alfabeto | `AlphabetTrack.dc.html`, `AlphabetLesson.dc.html` | Visual, com amostra; o traçado das letras já dá nota |
+| Progresso | `Progress.dc.html` | Pronta, com o core-api: sequência, cartões, acerto, semana e erros |
 | Lembretes (ajustes das notificações) | `Notifications.dc.html`, `NotificationPlan.dc.html` | Visual, com amostra |
 
 ## Começando
@@ -88,7 +88,7 @@ Rodam no computador, sem emulador: o core-api é simulado com o `MockEngine` do 
 | `shared/src/commonMain/.../designsystem/` | Cores, fontes, botões, Tico, pixel art e bandeiras |
 | `shared/src/commonMain/.../feature/<nome>/` | Uma pasta por tela: ViewModel e Composable |
 | `shared/src/commonMain/.../feature/chat/` e `feature/review/` | Conversa e revisão, com ViewModel e core-api |
-| `shared/src/commonMain/.../feature/practice/` | Telas de prática ainda com amostra (voz, quiz, alfabeto, progresso, lembretes) |
+| `shared/src/commonMain/.../feature/practice/` | Telas de prática ainda com amostra (alfabeto, lembretes) e o traçado das letras |
 | `shared/src/iosMain/` | Ponto de entrada do iOS |
 
 ## Documentação

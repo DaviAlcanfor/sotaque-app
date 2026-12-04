@@ -25,8 +25,9 @@ sealed interface Route {
     @Serializable
     data class Chat(val languageCode: String, val languageName: String, val tutorName: String, val level: String) : Route
 
+    /** Chamada ao vivo com o tutor; o cabeçalho vem da Home, como na conversa. */
     @Serializable
-    data object Voice : Route
+    data class Voice(val languageCode: String, val languageName: String, val tutorName: String, val level: String) : Route
 
     @Serializable
     data class Review(val languageCode: String) : Route

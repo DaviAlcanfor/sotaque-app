@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -32,19 +34,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.sotaque.designsystem.ArabicText
 import app.sotaque.designsystem.ButtonKind
 import app.sotaque.designsystem.CircleArt
-import app.sotaque.designsystem.ExerciseBar
 import app.sotaque.designsystem.LightStatusBarIcons
+import app.sotaque.designsystem.PixelImage
 import app.sotaque.designsystem.ProgressTrack
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.SqButton
+import app.sotaque.designsystem.TicoSays
 import app.sotaque.designsystem.arabicFamily
 import app.sotaque.designsystem.solidEdge
-import app.sotaque.designsystem.TicoSays
 import app.sotaque.resources.Res
 import app.sotaque.resources.tutor_layla
 
@@ -142,7 +149,7 @@ fun AlphabetLessonScreen(onClose: () -> Unit) {
         Modifier.fillMaxSize().background(SotaqueColors.Background).statusBarsPadding().navigationBarsPadding().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        ExerciseBar(onClose, "Lição 3 · ${index + 1}/${SampleLetters.size}", progress = (index + 1) / SampleLetters.size.toFloat())
+        LessonBar(onClose, current = index, total = SampleLetters.size)
 
         if (tracing) {
             Text("Desenhe ${letter.name} por cima da guia", style = MaterialTheme.typography.titleMedium)
@@ -153,42 +160,75 @@ fun AlphabetLessonScreen(onClose: () -> Unit) {
             return@Column
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            ArabicText(letter.letter, MaterialTheme.typography.displaySmall.copy(fontSize = 96.sp, lineHeight = 120.sp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(letter.name, style = MaterialTheme.typography.headlineMedium)
-                Text(letter.sound, style = MaterialTheme.typography.bodyMedium)
-                SqButton("▶ Ouvir", onClick = {}, kind = ButtonKind.Secondary)
-            }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .solidEdge(SotaqueColors.Line, 28.dp)
+                .background(SotaqueColors.Surface, MaterialTheme.shapes.large)
+                .border(2.dp, SotaqueColors.Line, MaterialTheme.shapes.large)
+                .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            ArabicText(letter.letter, MaterialTheme.typography.displaySmall.copy(fontSize = 100.sp, lineHeight = 124.sp, fontWeight = FontWeight.Bold))
+            Text(letter.name, style = MaterialTheme.typography.headlineSmall)
+            Text(letter.sound, style = MaterialTheme.typography.bodyMedium, color = SotaqueColors.InkMuted, textAlign = TextAlign.Center)
+            SqButton("▶ Ouvir", onClick = {}, Modifier.padding(top = 6.dp).width(140.dp), kind = ButtonKind.Secondary)
         }
 
-        Text("A letra muda conforme a posição", style = MaterialTheme.typography.titleMedium)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            letter.forms.forEach { (form, place) ->
-                Column(
-                    Modifier.weight(1f).background(SotaqueColors.Surface, MaterialTheme.shapes.medium).border(1.dp, SotaqueColors.Line, MaterialTheme.shapes.medium).padding(vertical = 10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    ArabicText(form, MaterialTheme.typography.headlineMedium)
-                    Text(place, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("A letra muda conforme a posição", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                letter.forms.forEach { (form, place) ->
+                    Column(
+                        Modifier.weight(1f).background(SotaqueColors.SurfaceSunk, RoundedCornerShape(14.dp)).padding(vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        ArabicText(form, MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, lineHeight = 44.sp))
+                        Text(place, style = MaterialTheme.typography.labelSmall, color = SotaqueColors.InkMuted)
+                    }
                 }
             }
         }
 
         Row(
-            Modifier.fillMaxWidth().background(SotaqueColors.MostardaSoft, MaterialTheme.shapes.large).padding(14.dp),
+            Modifier.fillMaxWidth().background(SotaqueColors.MostardaSoft, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("Exemplo", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+            letter.exampleArt?.let {
+                Box(Modifier.size(56.dp).background(SotaqueColors.Surface, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                    PixelImage(it, 44.dp)
+                }
+            }
             Column {
-                ArabicText(letter.example, MaterialTheme.typography.headlineSmall)
-                Text(letter.exampleSays, style = MaterialTheme.typography.labelLarge)
+                // A letra da lição em destaque dentro da palavra.
+                val word = buildAnnotatedString {
+                    letter.example.forEach { c ->
+                        if (c.toString() == letter.letter) withStyle(SpanStyle(color = SotaqueColors.Danger)) { append(c) } else append(c)
+                    }
+                }
+                ArabicText(word, MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold))
+                Text(letter.exampleSays, style = MaterialTheme.typography.bodyMedium)
             }
         }
 
         Spacer(Modifier.weight(1f))
-        SqButton("✍ Praticar o traçado", onClick = { tracing = true }, kind = ButtonKind.Accent)
-        SqButton(nextLabel, onClick = next, kind = ButtonKind.Secondary)
+        SqButton("✍ Praticar o traçado", onClick = { tracing = true }, kind = ButtonKind.Secondary)
+        SqButton(nextLabel, onClick = next)
+    }
+}
+
+/** Cabeçalho da lição: um segmento por letra, verde até a atual. */
+@Composable
+private fun LessonBar(onClose: () -> Unit, current: Int, total: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextButton(onClick = onClose) { Text("✕", color = SotaqueColors.Ink, style = MaterialTheme.typography.titleMedium) }
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(total) { i ->
+                Box(Modifier.weight(1f).height(10.dp).background(if (i <= current) SotaqueColors.Success else SotaqueColors.SurfaceSunk, CircleShape))
+            }
+        }
+        Text("Lição 3", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(end = 8.dp))
     }
 }

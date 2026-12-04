@@ -1,18 +1,30 @@
 package app.sotaque.feature.practice
 
+import app.sotaque.resources.Res
+import app.sotaque.resources.topic_padaria
+import org.jetbrains.compose.resources.DrawableResource
+
 /**
  * Conteúdo de amostra das telas de prática. Fica aqui até as telas falarem com o agents
  * (voz) e com o core-api (alfabeto, lembretes). Conversa, revisão, quiz e progresso já usam o core-api.
  */
 
-data class LetterLesson(val letter: String, val name: String, val sound: String, val forms: List<Pair<String, String>>, val example: String, val exampleSays: String)
+data class LetterLesson(
+    val letter: String,
+    val name: String,
+    val sound: String,
+    val forms: List<Pair<String, String>>,
+    val example: String,
+    val exampleSays: String,
+    val exampleArt: DrawableResource? = null,
+)
 
 /** Lição 3 da trilha do árabe: três letras, cada uma com as formas conforme a posição. */
 val SampleLetters: List<LetterLesson> = listOf(
     LetterLesson(
         "خ", "khā'", "Som de \"rr\" carioca, raspando no fundo da garganta: carro.",
         listOf("ـخ" to "fim", "ـخـ" to "meio", "خـ" to "início", "خ" to "sozinha"),
-        "خبز", "khubz · pão",
+        "خبز", "khubz · pão", Res.drawable.topic_padaria,
     ),
     LetterLesson(
         "د", "dāl", "Como o d de dado. Não se liga à letra seguinte.",

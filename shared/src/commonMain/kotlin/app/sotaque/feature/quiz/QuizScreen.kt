@@ -4,20 +4,31 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sotaque.core.Loadable
 import app.sotaque.core.QuizQuestion
@@ -28,6 +39,7 @@ import app.sotaque.designsystem.LoadingScreen
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.SqButton
 import app.sotaque.designsystem.TicoSays
+import app.sotaque.designsystem.solidEdge
 
 /** Quiz com os cartões do aluno: escolhe, vê na hora se acertou, e o cartão anda nas caixas. */
 @Composable
@@ -48,68 +60,128 @@ fun QuizScreen(viewModel: QuizViewModel, onClose: () -> Unit, onLoggedOut: () ->
 @Composable
 private fun QuizContent(round: QuizRound, viewModel: QuizViewModel, onClose: () -> Unit) {
     val total = round.questions.size
-    Column(
-        Modifier.fillMaxSize().background(SotaqueColors.Background).statusBarsPadding().navigationBarsPadding().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        val shown = if (round.finished) total else round.index + 1
-        ExerciseBar(onClose, "$shown/$total", progress = if (total == 0) 1f else round.index / total.toFloat())
+    val question = round.current
+    val answered = question != null && round.picked != null
+    Column(Modifier.fillMaxSize().background(SotaqueColors.Background).statusBarsPadding()) {
+        // Com a faixa do resultado, é ela que desce até a borda (por trás da barra do sistema).
+        Column(
+            Modifier.weight(1f).then(if (answered) Modifier else Modifier.navigationBarsPadding()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            val shown = if (round.finished) total else round.index + 1
+            ExerciseBar(onClose, "$shown/$total", progress = if (total == 0) 1f else round.index / total.toFloat())
 
-        val question = round.current
-        if (question == null) {
-            TicoSays(
-                when {
-                    total == 0 -> "O quiz usa os seus cartões. Guarde expressões nas lições ou converse um pouco, e volte aqui."
-                    else -> "Pronto! ${round.correct} de $total certas. Os cartões já foram atualizados na revisão."
-                },
-            )
-            SqButton("Voltar", onClose, kind = ButtonKind.Secondary)
-            return@Column
+            if (question == null) {
+                TicoSays(
+                    when {
+                        total == 0 -> "O quiz usa os seus cartões. Guarde expressões nas lições ou converse um pouco, e volte aqui."
+                        else -> "Pronto! ${round.correct} de $total certas. Os cartões já foram atualizados na revisão."
+                    },
+                )
+                SqButton("Voltar", onClose, kind = ButtonKind.Secondary)
+                return@Column
+            }
+            Question(question, round.picked, viewModel::pick)
         }
 
-        Question(question, round.picked, viewModel::pick)
-
-        round.picked?.let { picked ->
-            val right = picked == question.answer
-            Column(
-                Modifier.fillMaxWidth().background(if (right) SotaqueColors.SuccessSoft else SotaqueColors.MostardaSoft, MaterialTheme.shapes.large).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(if (right) "✓ Isso!" else "Quase! A certa é \"${question.options[question.answer]}\".", style = MaterialTheme.typography.labelLarge)
-                if (question.note.isNotBlank()) Text(question.note, style = MaterialTheme.typography.bodyMedium)
-                if (round.saveFailed) {
-                    Text("Não consegui salvar esta resposta na revisão.", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.Danger)
-                }
+        if (question != null) {
+            round.picked?.let { picked ->
+                Feedback(
+                    right = picked == question.answer,
+                    answer = question.options[question.answer],
+                    note = question.note,
+                    saveFailed = round.saveFailed,
+                    last = round.index + 1 == total,
+                    onNext = viewModel::next,
+                )
             }
-            SqButton(if (round.index + 1 == total) "Ver resultado" else "Continuar", onClick = viewModel::next)
         }
     }
 }
 
 @Composable
 private fun Question(question: QuizQuestion, picked: Int?, onPick: (Int) -> Unit) {
-    Text(question.instruction, style = MaterialTheme.typography.labelLarge, color = SotaqueColors.InkMuted)
-    Text(question.prompt, style = MaterialTheme.typography.headlineMedium)
-    Spacer(Modifier.padding(4.dp))
-    question.options.forEachIndexed { i, option ->
-        val chosen = i == picked
-        val isAnswer = picked != null && i == question.answer
+    Text(question.instruction, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 170.dp)
+            .solidEdge(SotaqueColors.Line, 28.dp, depth = 2.dp)
+            .background(SotaqueColors.Surface, MaterialTheme.shapes.large)
+            .border(1.dp, SotaqueColors.Line, MaterialTheme.shapes.large)
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(question.prompt, style = MaterialTheme.typography.displayMedium.copy(fontSize = 26.sp, lineHeight = 38.sp), textAlign = TextAlign.Center)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        question.options.forEachIndexed { i, option ->
+            val color = when {
+                picked != null && i == question.answer -> SotaqueColors.Success
+                i == picked -> SotaqueColors.Danger
+                else -> null
+            }
+            Option(OPTION_KEYS[i], option, color, enabled = picked == null) { onPick(i) }
+        }
+    }
+}
+
+private val OPTION_KEYS = listOf("A", "B", "C", "D", "E")
+
+/** Opção do design system (`.sq-opt`): letra num selo, borda forte; verde ou vermelho depois da escolha. */
+@Composable
+private fun Option(key: String, text: String, color: Color?, enabled: Boolean, onClick: () -> Unit) {
+    val shape = MaterialTheme.shapes.medium
+    val ink = color ?: SotaqueColors.Ink
+    val background = when (color) {
+        SotaqueColors.Success -> SotaqueColors.SuccessSoft
+        SotaqueColors.Danger -> SotaqueColors.DangerSoft
+        else -> SotaqueColors.Surface
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .solidEdge(SotaqueColors.Line, 16.dp)
+            .background(background, shape)
+            .border(2.dp, color ?: SotaqueColors.LineStrong, shape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            Modifier.size(28.dp).border(2.dp, color ?: SotaqueColors.LineStrong, RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(key, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = color ?: SotaqueColors.InkMuted)
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold), color = ink)
+    }
+}
+
+/** Faixa do rodapé depois da resposta, como na referência: cor do resultado, o porquê e "Continuar". */
+@Composable
+private fun Feedback(right: Boolean, answer: String, note: String, saveFailed: Boolean, last: Boolean, onNext: () -> Unit) {
+    val (soft, strong) = if (right) SotaqueColors.SuccessSoft to SotaqueColors.Success else SotaqueColors.DangerSoft to SotaqueColors.Danger
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(soft)
+            .drawBehind { drawLine(strong, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = 2.dp.toPx()) }
+            .navigationBarsPadding()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         Text(
-            option,
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    when {
-                        isAnswer -> SotaqueColors.SuccessSoft
-                        chosen -> SotaqueColors.DangerSoft
-                        else -> SotaqueColors.Surface
-                    },
-                    MaterialTheme.shapes.medium,
-                )
-                .border(2.dp, if (isAnswer) SotaqueColors.Success else if (chosen) SotaqueColors.Danger else SotaqueColors.Line, MaterialTheme.shapes.medium)
-                .clickable(enabled = picked == null) { onPick(i) }
-                .padding(16.dp),
+            if (right) "✓ Isso!" else "✕ Quase! A certa é \"$answer\"",
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+            color = strong,
         )
+        if (note.isNotBlank()) Text(note, style = MaterialTheme.typography.bodyMedium)
+        if (saveFailed) {
+            Text("Não consegui salvar esta resposta na revisão.", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.Danger)
+        }
+        SqButton(if (last) "Ver resultado" else "Continuar", onClick = onNext)
     }
 }

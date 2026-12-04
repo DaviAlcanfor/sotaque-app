@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
@@ -103,6 +104,14 @@ fun CorrectionCard(was: String, now: String, why: String, modifier: Modifier = M
 /** Texto em árabe, sempre da direita para a esquerda e com a fonte própria. */
 @Composable
 fun ArabicText(text: String, style: TextStyle, modifier: Modifier = Modifier, color: Color = SotaqueColors.Ink) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Text(text, style = style.copy(fontFamily = arabicFamily()), color = color, modifier = modifier)
+    }
+}
+
+/** O mesmo, com trechos coloridos (a letra da lição destacada na palavra de exemplo). */
+@Composable
+fun ArabicText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier, color: Color = SotaqueColors.Ink) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Text(text, style = style.copy(fontFamily = arabicFamily()), color = color, modifier = modifier)
     }

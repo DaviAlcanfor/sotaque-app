@@ -11,8 +11,8 @@ divergência fica registrada aqui.
 |---|---|---|---|
 | Home | `Main` | **Grande** | Ver abaixo |
 | Progresso | `Progress` | **Grande** | Ver abaixo |
-| Quiz | `Quiz` | Média | Ver abaixo |
-| Lição do alfabeto | `AlphabetLesson` | Média | Ver abaixo |
+| Quiz | `Quiz` | Feito | Cartão da pergunta, opções com selo A–D e faixa do resultado no rodapé. As perguntas continuam as do core-api ("O que quer dizer?", "Qual é a forma certa?"), não "Complete a frase" |
+| Lição do alfabeto | `AlphabetLesson` | Feito | Cartão central, formas em fundo afundado, exemplo com a letra destacada e a figura (só onde há pixel art). Conteúdo ainda de amostra |
 | Escolha de idioma | `Language` | Feito | Frase no idioma, tutor sob o avatar e a nota do fim. O seletor de nível fica (o app precisa dele; a referência não tem) |
 | Conversa | `Chat` | Feito, menos a missão | Falta "Missão do dia" no cabeçalho e a linha "Missão concluída": o app ainda não tem missão |
 | Trilha do alfabeto | `AlphabetTrack` | Feito | Visual igual; o conteúdo ainda é amostra (`Samples.kt`) |
@@ -68,6 +68,6 @@ por tópico.
 ## Ordem sugerida
 
 1. ~~Pequenos acertos: Conversa, Trilha, Escolha de idioma, Revisão.~~ Feito em 2026-12-03.
-2. Lição do alfabeto e Quiz (só visual, mesmos dados).
+2. ~~Lição do alfabeto e Quiz.~~ Feito em 2026-12-03.
 3. Progresso com os dados de hoje.
 4. Home + barra inferior + Perfil, depois da decisão acima.

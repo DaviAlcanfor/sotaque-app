@@ -72,6 +72,19 @@ class ChatFlowTest {
     }
 
     @Test
+    fun theTurnThatCompletesTheMissionSaysSo() = runTest {
+        val server = FakeServer(token = "abc")
+        server.on(CHAT_PATH, json = "[]")
+        val viewModel = ChatViewModel(server.api, "fr")
+        viewModel.chat()
+
+        server.on(CHAT_PATH, json = TURN.trimEnd().removeSuffix("}") + ", \"mission_completed\": true}")
+        viewModel.send("Un café")
+
+        assertTrue(viewModel.chat().missionJustCompleted)
+    }
+
+    @Test
     fun aTutorFailureKeepsTheTextToRetry() = runTest {
         val server = FakeServer(token = "abc")
         server.on(CHAT_PATH, json = "[]")

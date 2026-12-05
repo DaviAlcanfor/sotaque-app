@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sotaque.core.Loadable
 import app.sotaque.core.Route
@@ -61,6 +62,10 @@ data class HomeActions(
 @Composable
 fun HomeScreen(viewModel: HomeViewModel, actions: HomeActions) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) {
+        viewModel.onResume()
+        onPauseOrDispose {}
+    }
 
     when (val content = state) {
         Loadable.Loading -> LoadingScreen()
@@ -178,7 +183,12 @@ private fun HomeHeader(content: HomeContent, onChangeLanguage: () -> Unit, onSta
         ) {
             Column(Modifier.weight(1f)) {
                 val mission = content.mission
-                Text(if (mission != null) "Missão de hoje" else "Para hoje", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.Salvia)
+                val label = when {
+                    mission == null -> "Para hoje"
+                    mission.completed -> "Missão concluída ✓"
+                    else -> "Missão de hoje"
+                }
+                Text(label, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.Salvia)
                 Text(mission?.title ?: "Converse com ${language.tutorName}", style = MaterialTheme.typography.labelLarge, color = SotaqueColors.Creme)
             }
             SqButton("Começar", onStart, Modifier.width(120.dp), kind = ButtonKind.Accent)

@@ -39,11 +39,20 @@ class HomeViewModel(private val api: CoreApi, private val languageCode: String) 
             _state.value = load { fetchContent() }
             // A missão vem depois: criar a do dia leva alguns segundos e, sem ela, a Home
             // convida para a conversa.
-            val mission = load { api.mission(languageCode) }
-            val home = _state.value
-            if (mission is Loadable.Loaded && home is Loadable.Loaded) {
-                _state.value = Loadable.Loaded(home.value.copy(mission = mission.value))
-            }
+            loadMission()
+        }
+    }
+
+    /** Ao voltar para a Home (da conversa, por exemplo): a missão pode ter sido concluída. */
+    fun onResume() {
+        if (_state.value is Loadable.Loaded) viewModelScope.launch { loadMission() }
+    }
+
+    private suspend fun loadMission() {
+        val mission = load { api.mission(languageCode) }
+        val home = _state.value
+        if (mission is Loadable.Loaded && home is Loadable.Loaded) {
+            _state.value = Loadable.Loaded(home.value.copy(mission = mission.value))
         }
     }
 

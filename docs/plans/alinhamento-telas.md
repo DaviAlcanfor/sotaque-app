@@ -14,7 +14,7 @@ divergência fica registrada aqui.
 | Quiz | `Quiz` | Feito | Cartão da pergunta, opções com selo A–D e faixa do resultado no rodapé. As perguntas continuam as do core-api ("O que quer dizer?", "Qual é a forma certa?"), não "Complete a frase" |
 | Lição do alfabeto | `AlphabetLesson` | Feito | Cartão central, formas em fundo afundado, exemplo com a letra destacada e a figura (só onde há pixel art). Conteúdo real do core-api (28 letras do árabe, 24 caracteres do chinês) |
 | Escolha de idioma | `Language` | Feito | Frase no idioma, tutor sob o avatar e a nota do fim. O seletor de nível fica (o app precisa dele; a referência não tem) |
-| Conversa | `Chat` | Feito, menos "Missão concluída" | Aberta pela missão: "Missão do dia" no cabeçalho e a tarefa no topo. Falta a linha "Missão concluída": ninguém decide ainda quando a missão foi cumprida |
+| Conversa | `Chat` | Feito | Aberta pela missão: "Missão do dia" no cabeçalho e a tarefa no topo. A primeira fala depois da missão a conclui (como no WhatsApp) e aparece "Missão do dia concluída"; a Home passa a mostrar "Missão concluída ✓" |
 | Trilha do alfabeto | `AlphabetTrack` | Feito | Visual igual, com a trilha do aluno vinda do core-api; concluir a lição cria os cartões |
 | Revisão | `Review` | Feito | A dica do Tico aparece abaixo do cartão virado quando ele tem macete (o tutor escreve no 3º erro do mesmo cartão) |
 | Ao vivo | `Voice` | Pequena, de propósito | A referência é "segure para falar"; o app usa microfone aberto com detecção de turno do Realtime (mais natural numa ligação). Ao encerrar, a tela fica e mostra as correções da chamada (uma correção só, no fim, em vez de marcar cada fala ao vivo: custa uma chamada ao modelo por ligação). Falta a tradução da legenda |
@@ -33,7 +33,7 @@ divergência fica registrada aqui.
 
 ## Falta (depende do core-api)
 
-- Missão concluída (quem decide que foi cumprida), % concluído por tópico, barras por
+- % concluído por tópico, barras por
   habilidade no Progresso ("Rumo ao B1").
 
 ## Ordem sugerida

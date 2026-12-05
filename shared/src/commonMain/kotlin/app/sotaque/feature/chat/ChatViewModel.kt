@@ -24,6 +24,8 @@ data class ChatState(
     val failed: String? = null,
     val error: String? = null,
     val mission: Mission? = null,
+    /** A fala que acabou de ir concluiu a missão do dia. */
+    val missionJustCompleted: Boolean = false,
 )
 
 private const val AUDIO_LABEL = "🎤 Áudio"
@@ -78,7 +80,11 @@ class ChatViewModel(
         viewModelScope.launch {
             when (val turn = load { request() }) {
                 is Loadable.Loaded -> updateChat {
-                    it.copy(messages = it.messages + turn.value.sent + turn.value.reply, pending = null)
+                    it.copy(
+                        messages = it.messages + turn.value.sent + turn.value.reply,
+                        pending = null,
+                        missionJustCompleted = it.missionJustCompleted || turn.value.missionCompleted,
+                    )
                 }
                 is Loadable.Failed -> if (turn.sessionExpired) {
                     _state.value = turn

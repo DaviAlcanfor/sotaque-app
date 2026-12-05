@@ -77,7 +77,7 @@ fun ChatScreen(viewModel: ChatViewModel, header: Route.Chat, onBack: () -> Unit,
 @Composable
 private fun Conversation(chat: ChatState, header: Route.Chat, onRetry: () -> Unit, modifier: Modifier) {
     val list = rememberLazyListState()
-    val size = (if (chat.mission != null) 1 else 0) + chat.messages.size +
+    val size = (if (chat.mission != null) 1 else 0) + chat.messages.size + (if (chat.missionJustCompleted) 1 else 0) +
         (if (chat.pending != null) 2 else 0) + (if (chat.error != null) 2 else 0)
     // Pela mudança de estado, não pelo tamanho: "enviando" e "respondido" têm o mesmo número de itens.
     LaunchedEffect(chat.messages.size, chat.pending, chat.error) { if (size > 0) list.animateScrollToItem(size - 1) }
@@ -103,6 +103,7 @@ private fun Conversation(chat: ChatState, header: Route.Chat, onRetry: () -> Uni
                 message.corrections.forEach { CorrectionCard(it.original, it.corrected, it.explanation, Modifier.padding(start = 34.dp)) }
             }
         }
+        if (chat.missionJustCompleted) item { Note("🎯 Missão do dia concluída!", SotaqueColors.Folha) }
         chat.pending?.let { text ->
             item { ChatBubble(text, fromTutor = false) }
             item { Note("${header.tutorName} está escrevendo…", SotaqueColors.InkMuted) }

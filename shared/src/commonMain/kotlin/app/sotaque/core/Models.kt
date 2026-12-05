@@ -101,7 +101,11 @@ data class ChatMessage(
 }
 
 @Serializable
-data class ChatTurn(val sent: ChatMessage, val reply: ChatMessage)
+data class ChatTurn(
+    val sent: ChatMessage,
+    val reply: ChatMessage,
+    @SerialName("mission_completed") val missionCompleted: Boolean = false,
+)
 
 @Serializable
 data class DayActivity(val weekday: Int, val activities: Int)
@@ -200,7 +204,10 @@ data class Mission(
     val task: String,
     @SerialName("hint_pt") val hintPt: String = "",
     @SerialName("target_words") val targetWords: List<String> = emptyList(),
-)
+    @SerialName("completed_at") val completedAt: String? = null,
+) {
+    val completed: Boolean get() = completedAt != null
+}
 
 /** Código que o aluno manda ao bot (`/conectar 123456`) para ligar o WhatsApp à conta. */
 @Serializable

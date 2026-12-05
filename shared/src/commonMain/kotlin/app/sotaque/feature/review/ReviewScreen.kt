@@ -43,7 +43,7 @@ import app.sotaque.designsystem.solidEdge
 
 /** Revisão do dia: toque para virar, diga como foi, a próxima carta entra no lugar. */
 @Composable
-fun ReviewScreen(viewModel: ReviewViewModel, onClose: () -> Unit, onLoggedOut: () -> Unit) {
+fun ReviewScreen(viewModel: ReviewViewModel, onClose: () -> Unit, onQuiz: () -> Unit, onLoggedOut: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     when (val content = state) {
@@ -53,12 +53,12 @@ fun ReviewScreen(viewModel: ReviewViewModel, onClose: () -> Unit, onLoggedOut: (
         } else {
             ErrorScreen(content.message, viewModel::refresh)
         }
-        is Loadable.Loaded -> ReviewContent(content.value, viewModel, onClose)
+        is Loadable.Loaded -> ReviewContent(content.value, viewModel, onClose, onQuiz)
     }
 }
 
 @Composable
-private fun ReviewContent(session: ReviewSession, viewModel: ReviewViewModel, onClose: () -> Unit) {
+private fun ReviewContent(session: ReviewSession, viewModel: ReviewViewModel, onClose: () -> Unit, onQuiz: () -> Unit) {
     val card = session.current
 
     Column(
@@ -73,7 +73,7 @@ private fun ReviewContent(session: ReviewSession, viewModel: ReviewViewModel, on
         }
 
         if (card == null) {
-            Finished(session.answered, onClose)
+            Finished(session.answered, onClose, onQuiz)
             return@Column
         }
 
@@ -119,7 +119,7 @@ private fun Flashcard(card: ReviewCard, flipped: Boolean, onFlip: () -> Unit) {
 }
 
 @Composable
-private fun Finished(answered: Int, onClose: () -> Unit) {
+private fun Finished(answered: Int, onClose: () -> Unit, onQuiz: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         TicoSays(
             if (answered == 0) {
@@ -128,6 +128,8 @@ private fun Finished(answered: Int, onClose: () -> Unit) {
                 "Pronto! $answered ${if (answered == 1) "carta revisada" else "cartas revisadas"}. Até amanhã."
             },
         )
+        // O quiz usa os mesmos cartões: é o "quero mais" depois da revisão do dia.
+        SqButton("Quiz rápido com os seus cartões", onQuiz)
         SqButton("Voltar", onClose, kind = ButtonKind.Secondary)
     }
 }

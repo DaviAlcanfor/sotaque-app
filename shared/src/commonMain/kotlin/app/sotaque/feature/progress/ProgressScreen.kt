@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -33,12 +32,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sotaque.core.Loadable
 import app.sotaque.core.Progress
 import app.sotaque.core.Route
+import app.sotaque.core.tabRoute
 import app.sotaque.designsystem.CircleArt
 import app.sotaque.designsystem.ErrorScreen
 import app.sotaque.designsystem.LoadingScreen
 import app.sotaque.designsystem.ProgressTrack
-import app.sotaque.designsystem.ScreenHeader
 import app.sotaque.designsystem.SotaqueColors
+import app.sotaque.designsystem.Tab
+import app.sotaque.designsystem.TabBar
 import app.sotaque.designsystem.TicoSays
 import app.sotaque.designsystem.languageArt
 import app.sotaque.designsystem.solidEdge
@@ -46,34 +47,40 @@ import kotlin.math.roundToInt
 
 /** Progresso no idioma: sequência, cartões, acerto, atividade da semana e onde mais erra. */
 @Composable
-fun ProgressScreen(viewModel: ProgressViewModel, header: Route.Progress, onBack: () -> Unit, onLoggedOut: () -> Unit) {
+fun ProgressScreen(viewModel: ProgressViewModel, header: Route.Progress, onTab: (Route) -> Unit, onLoggedOut: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(SotaqueColors.Background)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        val streak = (state as? Loadable.Loaded)?.value?.streakDays
-        Row(verticalAlignment = Alignment.Bottom) {
-            Box(Modifier.weight(1f)) { ScreenHeader("Seu progresso", "${header.languageName} · ${header.level} · com ${header.tutorName}", onBack) }
-            streak?.let { StreakPill(it) }
-        }
-
-        when (val content = state) {
-            Loadable.Loading -> LoadingScreen()
-            is Loadable.Failed -> if (content.sessionExpired) {
-                LaunchedEffect(Unit) { onLoggedOut() }
-            } else {
-                ErrorScreen(content.message, viewModel::refresh)
+    Column(Modifier.fillMaxSize().background(SotaqueColors.Background)) {
+        Column(
+            Modifier
+                .weight(1f)
+                .statusBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            val streak = (state as? Loadable.Loaded)?.value?.streakDays
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Seu progresso", style = MaterialTheme.typography.headlineMedium)
+                    Text("${header.languageName} · ${header.level} · com ${header.tutorName}", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+                }
+                streak?.let { StreakPill(it) }
             }
-            is Loadable.Loaded -> ProgressContent(content.value, header)
+
+            when (val content = state) {
+                Loadable.Loading -> LoadingScreen()
+                is Loadable.Failed -> if (content.sessionExpired) {
+                    LaunchedEffect(Unit) { onLoggedOut() }
+                } else {
+                    ErrorScreen(content.message, viewModel::refresh)
+                }
+                is Loadable.Loaded -> ProgressContent(content.value, header)
+            }
         }
+        TabBar(Tab.Progresso, onSelect = { tab ->
+            if (tab != Tab.Progresso) onTab(tabRoute(tab, header.languageCode, header.languageName, header.tutorName, header.level))
+        })
     }
 }
 

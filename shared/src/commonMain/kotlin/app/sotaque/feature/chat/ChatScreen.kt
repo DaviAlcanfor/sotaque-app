@@ -47,16 +47,17 @@ import app.sotaque.designsystem.ErrorScreen
 import app.sotaque.designsystem.LoadingScreen
 import app.sotaque.designsystem.MicIcon
 import app.sotaque.designsystem.SotaqueColors
+import app.sotaque.designsystem.StrokeIcon
 import app.sotaque.designsystem.TicoSays
 import app.sotaque.designsystem.languageArt
 
 /** Conversa por texto com o tutor: cada fala do aluno volta corrigida, seguida da resposta. */
 @Composable
-fun ChatScreen(viewModel: ChatViewModel, header: Route.Chat, onBack: () -> Unit, onLoggedOut: () -> Unit) {
+fun ChatScreen(viewModel: ChatViewModel, header: Route.Chat, onBack: () -> Unit, onCall: () -> Unit, onLoggedOut: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize().background(SotaqueColors.Background).statusBarsPadding().imePadding()) {
-        ChatHeader(header, onBack)
+        ChatHeader(header, onBack, onCall)
         when (val content = state) {
             Loadable.Loading -> Box(Modifier.weight(1f)) { LoadingScreen() }
             is Loadable.Failed -> if (content.sessionExpired) {
@@ -181,7 +182,7 @@ private fun InputBar(languageName: String, sending: Boolean, onSend: (String) ->
 }
 
 @Composable
-private fun ChatHeader(header: Route.Chat, onBack: () -> Unit) {
+private fun ChatHeader(header: Route.Chat, onBack: () -> Unit, onCall: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(SotaqueColors.Surface).border(1.dp, SotaqueColors.Line).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -189,9 +190,21 @@ private fun ChatHeader(header: Route.Chat, onBack: () -> Unit) {
     ) {
         TextButton(onClick = onBack) { Text("‹", color = SotaqueColors.Ink, style = MaterialTheme.typography.headlineSmall) }
         languageArt(header.languageCode)?.let { CircleArt(it.tutor, 40.dp) }
-        Column {
+        Column(Modifier.weight(1f)) {
             Text(header.tutorName, style = MaterialTheme.typography.titleMedium)
             Text("${header.languageName} · ${header.level}", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
         }
+        // Ligação com o tutor (modo ao vivo), como o botão de chamada de um app de mensagens.
+        Box(
+            Modifier.size(44.dp).background(SotaqueColors.MostardaSoft, CircleShape).clickable(onClick = onCall),
+            contentAlignment = Alignment.Center,
+        ) {
+            StrokeIcon(PhoneIcon, SotaqueColors.Floresta)
+        }
     }
 }
+
+/** Telefone em traço, no mesmo viewBox 24 dos ícones das abas. */
+private val PhoneIcon = listOf(
+    "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2",
+)

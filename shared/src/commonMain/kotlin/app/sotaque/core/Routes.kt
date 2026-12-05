@@ -1,5 +1,6 @@
 package app.sotaque.core
 
+import app.sotaque.designsystem.Tab
 import kotlinx.serialization.Serializable
 
 /** Destinos do app (rotas tipadas do Navigation Compose). */
@@ -46,6 +47,17 @@ sealed interface Route {
 
     @Serializable
     data object Reminders : Route
+
+    @Serializable
+    data class Profile(val languageCode: String, val languageName: String, val tutorName: String, val level: String) : Route
+}
+
+/** Para onde leva cada aba, no idioma atual. "Conversar" é a Home; "Revisar" abre a revisão do dia. */
+fun tabRoute(tab: Tab, languageCode: String, languageName: String, tutorName: String, level: String): Route = when (tab) {
+    Tab.Conversar -> Route.Home(languageCode)
+    Tab.Revisar -> Route.Review(languageCode)
+    Tab.Progresso -> Route.Progress(languageCode, languageName, tutorName, level)
+    Tab.Perfil -> Route.Profile(languageCode, languageName, tutorName, level)
 }
 
 /** Para onde vai o aluno logado: sem idioma, escolhe um; com idioma, vai para a Home do primeiro. */

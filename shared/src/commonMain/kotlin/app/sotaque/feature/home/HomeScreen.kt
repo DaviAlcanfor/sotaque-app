@@ -4,43 +4,57 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.sotaque.core.LessonSummary
-import app.sotaque.core.Route
 import app.sotaque.core.Loadable
+import app.sotaque.core.Route
+import app.sotaque.core.tabRoute
+import app.sotaque.designsystem.ArabicText
+import app.sotaque.designsystem.ButtonKind
 import app.sotaque.designsystem.CircleArt
 import app.sotaque.designsystem.ErrorScreen
 import app.sotaque.designsystem.LoadingScreen
+import app.sotaque.designsystem.PixelImage
 import app.sotaque.designsystem.SotaqueColors
+import app.sotaque.designsystem.SqButton
+import app.sotaque.designsystem.Tab
+import app.sotaque.designsystem.TabBar
 import app.sotaque.designsystem.TicoSays
 import app.sotaque.designsystem.languageArt
 import app.sotaque.designsystem.lessonIcon
+import app.sotaque.designsystem.solidEdge
+import org.jetbrains.compose.resources.DrawableResource
 
 data class HomeActions(
     val onOpenLesson: (Int) -> Unit,
     val onPractice: (Route) -> Unit,
     val onChangeLanguage: () -> Unit,
+    val onTab: (Route) -> Unit,
     val onLoggedOut: () -> Unit,
 )
 
@@ -55,137 +69,166 @@ fun HomeScreen(viewModel: HomeViewModel, actions: HomeActions) {
         } else {
             ErrorScreen(content.message, viewModel::refresh)
         }
-        is Loadable.Loaded -> HomeContentView(content.value, actions, onLogOut = { viewModel.logOut(actions.onLoggedOut) })
+        is Loadable.Loaded -> HomeContentView(content.value, actions)
     }
 }
 
+/** Home = aba "Conversar" (referência `Main`): cabeçalho verde com o convite do dia, tópicos e a barra. */
 @Composable
-private fun HomeContentView(content: HomeContent, actions: HomeActions, onLogOut: () -> Unit) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        modifier = Modifier.fillMaxSize().background(SotaqueColors.Background).statusBarsPadding(),
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            HomeHeader(content, actions.onChangeLanguage, onLogOut)
-        }
+private fun HomeContentView(content: HomeContent, actions: HomeActions) {
+    val language = content.language
+    val chat = Route.Chat(language.code, language.name, language.tutorName, content.level)
+    val topics = topics(content)
 
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Text("Praticar", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 8.dp))
-        }
-
-        items(practiceTiles(content), key = { it.title }) { tile ->
-            PracticeTileView(tile, onClick = { actions.onPractice(tile.route) })
-        }
-
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Text("Seus tópicos", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 8.dp))
-        }
-
-        if (content.lessons.isEmpty()) {
+    Column(Modifier.fillMaxSize().background(SotaqueColors.Background)) {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                TicoSays(
-                    "Ainda não tem lição de ${content.language.name.lowercase()}. A ${content.language.tutorName} está preparando!",
+                HomeHeader(content, actions.onChangeLanguage, onStart = { actions.onPractice(chat) })
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp), verticalAlignment = Alignment.Bottom) {
+                    Text("Seus tópicos", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                    Text(
+                        if (topics.size == 1) "1 tópico" else "${topics.size} tópicos",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = SotaqueColors.InkMuted,
+                    )
+                }
+            }
+
+            if (topics.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    TicoSays(
+                        "Ainda não tem lição de ${language.name.lowercase()}. ${language.tutorName} está preparando!",
+                        Modifier.padding(horizontal = 20.dp),
+                    )
+                }
+            }
+
+            items(topics.size) { i ->
+                val topic = topics[i]
+                TopicCard(
+                    topic,
+                    // As colunas ficam com 20 dp até a borda, como na referência.
+                    Modifier.padding(start = if (i % 2 == 0) 20.dp else 0.dp, end = if (i % 2 == 1) 20.dp else 0.dp),
+                    onClick = { topic.lessonId?.let(actions.onOpenLesson) ?: actions.onPractice(Route.AlphabetTrack) },
                 )
             }
         }
 
-        items(content.lessons, key = { it.id }) { lesson ->
-            TopicCard(lesson, onClick = { actions.onOpenLesson(lesson.id) })
-        }
+        TabBar(Tab.Conversar, onSelect = { tab ->
+            if (tab != Tab.Conversar) actions.onTab(tabRoute(tab, language.code, language.name, language.tutorName, content.level))
+        })
     }
 }
 
 @Composable
-private fun HomeHeader(content: HomeContent, onChangeLanguage: () -> Unit, onLogOut: () -> Unit) {
-    val art = languageArt(content.language.code)
-
+private fun HomeHeader(content: HomeContent, onChangeLanguage: () -> Unit, onStart: () -> Unit) {
+    val language = content.language
     Column(
         Modifier
             .fillMaxWidth()
-            .background(SotaqueColors.Floresta, MaterialTheme.shapes.large)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .background(SotaqueColors.Floresta, RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+            .statusBarsPadding()
+            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 28.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Olá!", style = MaterialTheme.typography.displaySmall, color = SotaqueColors.Creme, modifier = Modifier.weight(1f))
-            TextButton(onClick = onLogOut) { Text("Sair", color = SotaqueColors.Salvia) }
+            Row(
+                Modifier
+                    .border(2.dp, SotaqueColors.Creme.copy(alpha = .35f), CircleShape)
+                    .clickable(onClick = onChangeLanguage)
+                    .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                languageArt(language.code)?.let { CircleArt(it.flag, 28.dp, pixelated = false) }
+                Text(language.name, color = SotaqueColors.Creme, style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.weight(1f))
+            StreakPill(content.streakDays)
         }
 
+        Text(
+            if (content.firstName.isBlank()) "Olá!" else "Olá, ${content.firstName}",
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+            color = SotaqueColors.Salvia,
+            modifier = Modifier.padding(top = 22.dp, bottom = 2.dp),
+        )
+        Text("Bora conversar?", style = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp, lineHeight = 44.sp), color = SotaqueColors.Creme)
+
+        // Sem missão no app ainda: o convite do dia é a conversa com o tutor.
         Row(
             Modifier
-                .border(2.dp, SotaqueColors.Salvia, MaterialTheme.shapes.extraLarge)
-                .clickable(onClick = onChangeLanguage)
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .padding(top = 18.dp)
+                .fillMaxWidth()
+                .background(SotaqueColors.Creme.copy(alpha = .08f), MaterialTheme.shapes.medium)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            art?.let { CircleArt(it.flag, 28.dp, pixelated = false) }
-            Text("${content.language.name} · ${content.level}", color = SotaqueColors.Creme, style = MaterialTheme.typography.labelLarge)
-            Text("trocar", color = SotaqueColors.Salvia, style = MaterialTheme.typography.labelMedium)
-        }
-
-        art?.let {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CircleArt(it.tutor, 48.dp)
-                Text(
-                    "${content.language.tutorName} te espera para conversar.",
-                    color = SotaqueColors.Creme,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+            Column(Modifier.weight(1f)) {
+                Text("Para hoje", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.Salvia)
+                Text("Converse com ${language.tutorName}", style = MaterialTheme.typography.labelLarge, color = SotaqueColors.Creme)
             }
+            SqButton("Começar", onStart, Modifier.width(120.dp), kind = ButtonKind.Accent)
         }
     }
 }
 
 @Composable
-private fun TopicCard(lesson: LessonSummary, onClick: () -> Unit) {
-    Column(
-        Modifier
+private fun StreakPill(days: Int) {
+    Text(
+        "🔥 $days",
+        style = MaterialTheme.typography.titleMedium,
+        color = if (days > 0) SotaqueColors.Floresta else SotaqueColors.InkMuted,
+        modifier = Modifier
+            .background(if (days > 0) SotaqueColors.Mostarda else SotaqueColors.SurfaceSunk, CircleShape)
+            .padding(start = 10.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+    )
+}
+
+/** Um cartão de tópico: lição do catálogo ou, em idioma de outra escrita, a trilha do alfabeto. */
+internal data class Topic(val title: String, val meta: String, val lessonId: Int?, val art: DrawableResource?, val glyphs: String?)
+
+internal fun topics(content: HomeContent): List<Topic> = buildList {
+    if (content.language.writingSystem == "different_alphabet") {
+        add(Topic("Alfabeto", "3 letras por lição", lessonId = null, art = null, glyphs = "ا ب"))
+    }
+    content.lessons.forEach { add(Topic(it.title, it.level, it.id, lessonIcon(it.slug), glyphs = null)) }
+}
+
+@Composable
+private fun TopicCard(topic: Topic, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .solidEdge(SotaqueColors.Line, 28.dp, depth = 2.dp)
             .background(SotaqueColors.Surface, MaterialTheme.shapes.large)
             .border(1.dp, SotaqueColors.Line, MaterialTheme.shapes.large)
             .clickable(onClick = onClick)
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        CircleArt(lessonIcon(lesson.slug), 64.dp)
-        Text(lesson.title, style = MaterialTheme.typography.titleMedium)
-        Text(lesson.level, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
-    }
-}
-
-private data class PracticeTile(val title: String, val caption: String, val route: Route, val color: Color, val dark: Boolean = false)
-
-/** Atalhos para as telas de prática. O alfabeto só aparece em idioma de outra escrita. */
-private fun practiceTiles(content: HomeContent): List<PracticeTile> = buildList {
-    val language = content.language
-    val chat = Route.Chat(language.code, language.name, language.tutorName, content.level)
-    add(PracticeTile("Conversar", "com ${language.tutorName}", chat, SotaqueColors.Floresta, dark = true))
-    val voice = Route.Voice(language.code, language.name, language.tutorName, content.level)
-    add(PracticeTile("Ao vivo", "ligação com ${language.tutorName}", voice, SotaqueColors.Mostarda))
-    add(PracticeTile("Revisão do dia", "cartas que vencem hoje", Route.Review(content.language.code), SotaqueColors.MostardaSoft))
-    add(PracticeTile("Quiz rápido", "com os seus cartões", Route.Quiz(language.code), SotaqueColors.SuccessSoft))
-    if (content.language.writingSystem == "different_alphabet") {
-        add(PracticeTile("Alfabeto", "3 letras por lição", Route.AlphabetTrack, SotaqueColors.Surface))
-    }
-    val progress = Route.Progress(language.code, language.name, language.tutorName, content.level)
-    add(PracticeTile("Progresso", "sequência e acertos", progress, SotaqueColors.Surface))
-    add(PracticeTile("Lembretes", "horários e avisos", Route.Reminders, SotaqueColors.Surface))
-}
-
-@Composable
-private fun PracticeTileView(tile: PracticeTile, onClick: () -> Unit) {
-    Column(
-        Modifier
-            .background(tile.color, MaterialTheme.shapes.large)
-            .border(1.dp, if (tile.color == SotaqueColors.Surface) SotaqueColors.Line else tile.color, MaterialTheme.shapes.large)
-            .clickable(onClick = onClick)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(tile.title, style = MaterialTheme.typography.titleMedium, color = if (tile.dark) SotaqueColors.Creme else SotaqueColors.Ink)
-        Text(tile.caption, style = MaterialTheme.typography.labelMedium, color = if (tile.dark) SotaqueColors.Salvia else SotaqueColors.InkMuted)
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(64.dp).background(SotaqueColors.MostardaSoft, CircleShape), contentAlignment = Alignment.Center) {
+                when {
+                    topic.glyphs != null -> ArabicText(topic.glyphs, MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp))
+                    topic.art != null -> PixelImage(topic.art, 48.dp)
+                }
+            }
+            Column {
+                Text(topic.title, style = MaterialTheme.typography.titleMedium)
+                Text(topic.meta, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+            }
+        }
+        Box(
+            Modifier.align(Alignment.TopEnd).size(32.dp).border(2.dp, SotaqueColors.Line, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Text("›", style = MaterialTheme.typography.labelLarge) }
     }
 }

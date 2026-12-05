@@ -2,6 +2,7 @@ package app.sotaque.designsystem
 
 import androidx.compose.runtime.Composable
 
-/** Ícones claros na barra de status enquanto a tela de fundo escuro estiver aberta. */
+/** Cor dos ícones da barra de status: claros ([light]) sobre o verde das telas de fundo escuro.
+ * Chamado só pelo `App`, a partir da tela que está no topo (assim a troca de telas não briga). */
 @Composable
-expect fun LightStatusBarIcons()
+expect fun StatusBarIcons(light: Boolean)

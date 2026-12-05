@@ -38,7 +38,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sotaque.core.Route
 import app.sotaque.core.rememberLiveAudio
 import app.sotaque.designsystem.CircleArt
-import app.sotaque.designsystem.LightStatusBarIcons
 import app.sotaque.designsystem.MicIcon
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.languageArt
@@ -54,7 +53,6 @@ fun VoiceScreen(viewModel: LiveViewModel, header: Route.Voice, onBack: () -> Uni
     var captions by remember { mutableStateOf(true) }
     var seconds by remember { mutableIntStateOf(0) }
     val close = { viewModel.hangUp(); onBack() }
-    LightStatusBarIcons()
 
     LaunchedEffect(Unit) { viewModel.connect(audio) }
     LaunchedEffect(state.sessionExpired) { if (state.sessionExpired) onLoggedOut() }

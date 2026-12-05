@@ -18,6 +18,8 @@ data class HomeContent(
     val language: Language,
     val level: String,
     val lessons: List<LessonSummary>,
+    val firstName: String = "",
+    val streakDays: Int = 0,
 )
 
 class HomeViewModel(private val api: CoreApi, private val languageCode: String) : ViewModel() {
@@ -36,21 +38,16 @@ class HomeViewModel(private val api: CoreApi, private val languageCode: String) 
         }
     }
 
-    fun logOut(onDone: () -> Unit) {
-        viewModelScope.launch {
-            api.logOut()
-            onDone()
-        }
-    }
-
     private suspend fun fetchContent(): HomeContent = coroutineScope {
         val languages = async { api.languages() }
         val lessons = async { api.lessons(languageCode) }
         val me = async { api.me() }
+        val progress = async { api.progress(languageCode) }
 
         val language = languages.await().first { it.code == languageCode }
-        val level = me.await().enrollments.firstOrNull { it.language == languageCode }?.level ?: "A1"
+        val profile = me.await()
+        val level = profile.enrollments.firstOrNull { it.language == languageCode }?.level ?: "A1"
 
-        HomeContent(language, level, lessons.await())
+        HomeContent(language, level, lessons.await(), profile.firstName, progress.await().streakDays)
     }
 }

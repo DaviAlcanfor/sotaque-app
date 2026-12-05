@@ -1,20 +1,22 @@
 package app.sotaque
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.sotaque.core.CoreApi
 import app.sotaque.core.Route
 import app.sotaque.core.SessionStore
 import app.sotaque.core.sotaqueHttpClient
-import app.sotaque.feature.live.LiveViewModel
-import app.sotaque.feature.live.VoiceScreen
 import app.sotaque.designsystem.SotaqueTheme
+import app.sotaque.designsystem.StatusBarIcons
 import app.sotaque.feature.auth.AuthViewModel
 import app.sotaque.feature.auth.LoginScreen
 import app.sotaque.feature.chat.ChatScreen
@@ -26,13 +28,18 @@ import app.sotaque.feature.languages.LanguagePickerScreen
 import app.sotaque.feature.languages.LanguagePickerViewModel
 import app.sotaque.feature.lesson.LessonScreen
 import app.sotaque.feature.lesson.LessonViewModel
+import app.sotaque.feature.live.LiveViewModel
+import app.sotaque.feature.live.VoiceScreen
 import app.sotaque.feature.practice.AlphabetLessonScreen
 import app.sotaque.feature.practice.AlphabetTrackScreen
+import app.sotaque.feature.practice.RemindersScreen
+import app.sotaque.feature.profile.ProfileActions
+import app.sotaque.feature.profile.ProfileScreen
+import app.sotaque.feature.profile.ProfileViewModel
 import app.sotaque.feature.progress.ProgressScreen
+import app.sotaque.feature.progress.ProgressViewModel
 import app.sotaque.feature.quiz.QuizScreen
 import app.sotaque.feature.quiz.QuizViewModel
-import app.sotaque.feature.progress.ProgressViewModel
-import app.sotaque.feature.practice.RemindersScreen
 import app.sotaque.feature.review.ReviewScreen
 import app.sotaque.feature.review.ReviewViewModel
 import app.sotaque.feature.start.StartScreen
@@ -47,7 +54,14 @@ fun App(config: AppConfig) {
     val api = remember(config) { CoreApi(http, config.sessionStore) }
     val navController = rememberNavController()
 
+    // Telas com o topo verde pedem ícones claros na barra de status.
+    val top by navController.currentBackStackEntryAsState()
+    val darkTop = top?.destination?.let { d ->
+        d.hasRoute<Route.Start>() || d.hasRoute<Route.Home>() || d.hasRoute<Route.AlphabetTrack>() || d.hasRoute<Route.Voice>()
+    } == true
+
     SotaqueTheme {
+        StatusBarIcons(light = darkTop)
         NavHost(navController, startDestination = Route.Start) {
             composable<Route.Start> {
                 StartScreen(viewModel { StartViewModel(api) }, onResolved = navController::replaceAll)
@@ -66,6 +80,7 @@ fun App(config: AppConfig) {
                         onOpenLesson = { navController.navigate(Route.LessonDetail(it)) },
                         onPractice = { navController.navigate(it) },
                         onChangeLanguage = { navController.navigate(Route.LanguagePicker) },
+                        onTab = navController::openTab,
                         onLoggedOut = { navController.replaceAll(Route.Login) },
                     ),
                 )
@@ -80,6 +95,7 @@ fun App(config: AppConfig) {
                     viewModel { ChatViewModel(api, header.languageCode) },
                     header,
                     onBack = navController::popBackStack,
+                    onCall = { navController.navigate(Route.Voice(header.languageCode, header.languageName, header.tutorName, header.level)) },
                     onLoggedOut = { navController.replaceAll(Route.Login) },
                 )
             }
@@ -97,6 +113,7 @@ fun App(config: AppConfig) {
                 ReviewScreen(
                     viewModel { ReviewViewModel(api, code) },
                     onClose = navController::popBackStack,
+                    onQuiz = { navController.navigate(Route.Quiz(code)) { popUpTo<Route.Review> { inclusive = true } } },
                     onLoggedOut = { navController.replaceAll(Route.Login) },
                 )
             }
@@ -113,7 +130,7 @@ fun App(config: AppConfig) {
                 ProgressScreen(
                     viewModel { ProgressViewModel(api, header.languageCode) },
                     header,
-                    onBack = navController::popBackStack,
+                    onTab = navController::openTab,
                     onLoggedOut = { navController.replaceAll(Route.Login) },
                 )
             }
@@ -121,7 +138,35 @@ fun App(config: AppConfig) {
                 AlphabetTrackScreen(onBack = navController::popBackStack, onOpenLesson = { navController.navigate(Route.AlphabetLesson) })
             }
             composable<Route.AlphabetLesson> { AlphabetLessonScreen(onClose = navController::popBackStack) }
+            composable<Route.Profile> { entry ->
+                val header = entry.toRoute<Route.Profile>()
+                ProfileScreen(
+                    viewModel { ProfileViewModel(api) },
+                    header,
+                    ProfileActions(
+                        onChangeLanguage = { navController.navigate(Route.LanguagePicker) },
+                        onReminders = { navController.navigate(Route.Reminders) },
+                        onTab = navController::openTab,
+                        onLoggedOut = { navController.replaceAll(Route.Login) },
+                    ),
+                )
+            }
             composable<Route.Reminders> { RemindersScreen(onBack = navController::popBackStack) }
+        }
+    }
+}
+
+/**
+ * Troca de aba. Progresso e Perfil ficam por cima da Home (o "voltar" do sistema leva a ela);
+ * Conversar volta para a Home; Revisar abre a revisão como exercício, com o ✕ para sair.
+ */
+private fun NavHostController.openTab(route: Route) {
+    when (route) {
+        is Route.Home -> if (!popBackStack<Route.Home>(inclusive = false)) navigate(route)
+        is Route.Review -> navigate(route)
+        else -> navigate(route) {
+            popUpTo<Route.Home>()
+            launchSingleTop = true
         }
     }
 }

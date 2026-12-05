@@ -78,6 +78,7 @@ private fun ReviewContent(session: ReviewSession, viewModel: ReviewViewModel, on
         }
 
         Flashcard(card, session.flipped, onFlip = viewModel::flip)
+        if (session.flipped && card.mnemonic.isNotBlank()) TicoSays(card.mnemonic)
 
         Spacer(Modifier.weight(1f))
         Text("Você lembrou?", style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.CenterHorizontally))

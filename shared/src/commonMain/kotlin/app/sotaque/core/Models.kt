@@ -67,6 +67,7 @@ data class ReviewCard(
     val front: String,
     val back: String,
     val note: String,
+    val mnemonic: String = "", // macete do tutor, depois do 3º erro no cartão
     val box: Int,
     @SerialName("due_at") val dueAt: String,
 )

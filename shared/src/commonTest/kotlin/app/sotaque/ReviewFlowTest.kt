@@ -55,6 +55,15 @@ class ReviewFlowTest {
     }
 
     @Test
+    fun aStubbornCardBringsTheTutorTip() = runTest {
+        val server = FakeServer(token = "abc")
+        val tip = card(1, "je suis allé").replace("\"note\": \"\"", "\"note\": \"\", \"mnemonic\": \"Pense em sushi.\"")
+        server.on(REVIEWS_PATH, json = """{"due_total": 1, "cards": [$tip]}""")
+
+        assertEquals("Pense em sushi.", ReviewViewModel(server.api, "fr").session().current?.mnemonic)
+    }
+
+    @Test
     fun cannotAnswerBeforeFlippingTheCard() = runTest {
         val server = FakeServer(token = "abc")
         server.on(REVIEWS_PATH, json = """{"due_total": 1, "cards": [${card(1, "je suis allé")}]}""")

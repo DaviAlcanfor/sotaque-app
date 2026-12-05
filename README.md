@@ -42,7 +42,7 @@ Estado: **protótipo**, Android primeiro. O iOS já está no código comum, mas 
 | Quiz | `Quiz.dc.html` | Pronta, com o core-api: perguntas dos cartões do aluno |
 | Trilha e lição do alfabeto | `AlphabetTrack.dc.html`, `AlphabetLesson.dc.html` | Pronta, com o core-api: 28 letras do árabe e 24 caracteres do chinês, traçado com nota, lição concluída vira cartões |
 | Progresso | `Progress.dc.html` | Pronta, com o core-api: sequência, cartões, acerto, semana e erros |
-| Lembretes (ajustes das notificações) | `Notifications.dc.html`, `NotificationPlan.dc.html` | Visual |
+| Lembretes (ajustes das notificações) | `Notifications.dc.html`, `NotificationPlan.dc.html` | Salva os ajustes no core-api; o aviso por push ainda não sai |
 
 ## Começando
 
@@ -89,7 +89,7 @@ Rodam no computador, sem emulador: o core-api é simulado com o `MockEngine` do 
 | `shared/src/commonMain/.../feature/<nome>/` | Uma pasta por tela: ViewModel e Composable |
 | `shared/src/commonMain/.../feature/chat/` e `feature/review/` | Conversa e revisão, com ViewModel e core-api |
 | `shared/src/commonMain/.../feature/alphabet/` | Trilha de escrita, lição e traçado das letras |
-| `shared/src/commonMain/.../feature/practice/` | Lembretes (ainda visual, sem salvar nem enviar) |
+| `shared/src/commonMain/.../feature/practice/` | Lembretes (salvos no core-api; envio por push ainda não) |
 | `shared/src/iosMain/` | Ponto de entrada do iOS |
 
 ## Documentação

@@ -54,6 +54,9 @@ sealed interface Route {
     @Serializable
     data object Reminders : Route
 
+    @Serializable
+    data object ConnectChat : Route
+
     /** Nome e interesses: logo depois do primeiro idioma ([languageCode] é a Home de destino) ou pelo Perfil. */
     @Serializable
     data class AboutYou(val languageCode: String, val fromProfile: Boolean) : Route

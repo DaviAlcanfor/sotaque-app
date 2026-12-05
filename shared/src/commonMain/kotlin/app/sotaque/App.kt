@@ -38,6 +38,8 @@ import app.sotaque.feature.practice.RemindersScreen
 import app.sotaque.feature.practice.RemindersViewModel
 import app.sotaque.feature.profile.AboutYouScreen
 import app.sotaque.feature.profile.AboutYouViewModel
+import app.sotaque.feature.profile.ConnectChatScreen
+import app.sotaque.feature.profile.ConnectChatViewModel
 import app.sotaque.feature.profile.ProfileActions
 import app.sotaque.feature.profile.ProfileScreen
 import app.sotaque.feature.profile.ProfileViewModel
@@ -176,9 +178,17 @@ fun App(config: AppConfig) {
                         onChangeLanguage = { navController.navigate(Route.LanguagePicker) },
                         onReminders = { navController.navigate(Route.Reminders) },
                         onAboutYou = { navController.navigate(Route.AboutYou(header.languageCode, fromProfile = true)) },
+                        onConnectChat = { navController.navigate(Route.ConnectChat) },
                         onTab = navController::openTab,
                         onLoggedOut = { navController.replaceAll(Route.Login) },
                     ),
+                )
+            }
+            composable<Route.ConnectChat> {
+                ConnectChatScreen(
+                    viewModel { ConnectChatViewModel(api) },
+                    onBack = navController::popBackStack,
+                    onLoggedOut = { navController.replaceAll(Route.Login) },
                 )
             }
             composable<Route.Reminders> {

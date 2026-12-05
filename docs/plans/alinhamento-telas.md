@@ -18,7 +18,7 @@ divergência fica registrada aqui.
 | Trilha do alfabeto | `AlphabetTrack` | Feito | Visual igual, com a trilha do aluno vinda do core-api; concluir a lição cria os cartões |
 | Revisão | `Review` | Feito | A dica do Tico aparece abaixo do cartão virado quando ele tem macete (o tutor escreve no 3º erro do mesmo cartão) |
 | Ao vivo | `Voice` | Pequena, de propósito | A referência é "segure para falar"; o app usa microfone aberto com detecção de turno do Realtime (mais natural numa ligação). Ao encerrar, a tela fica e mostra as correções da chamada (uma correção só, no fim, em vez de marcar cada fala ao vivo: custa uma chamada ao modelo por ligação). Falta a tradução da legenda |
-| Perfil | (nenhuma) | Sem referência | Aba nova: idioma e nível (trocar), nome e interesses, Lembretes e Sair. Pedir uma tela no artifact |
+| Perfil | (nenhuma) | Sem referência | Aba nova: idioma e nível (trocar), nome e interesses, Lembretes, Conectar WhatsApp e Sair. Pedir uma tela no artifact |
 | Lembretes | `Notifications`, `NotificationPlan` | Não comparável | A referência é a notificação na tela de bloqueio e um plano em tabela; a tela de ajustes do app não tem referência. Pedir uma no artifact antes de mexer |
 
 ## Decisões

@@ -120,6 +120,12 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
     suspend fun mission(languageCode: String): Mission =
         http.get("api/v1/me/languages/$languageCode/mission") { withSession() }.bodyOrThrow()
 
+    suspend fun chatLink(): ChatLink = http.get("api/v1/me/chat-link") { withSession() }.bodyOrThrow()
+
+    /** Código novo de 10 minutos; o anterior deixa de valer. */
+    suspend fun pairingCode(): PairingCode =
+        http.post("api/v1/me/chat-link/code") { withSession() }.bodyOrThrow()
+
     suspend fun progress(languageCode: String): Progress =
         http.get("api/v1/me/languages/$languageCode/progress") { withSession() }.bodyOrThrow()
 

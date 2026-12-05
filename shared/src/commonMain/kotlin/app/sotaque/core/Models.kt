@@ -55,6 +55,7 @@ data class Me(
     @SerialName("first_name") val firstName: String,
     val enrollments: List<Enrollment>,
     val interests: List<String> = emptyList(),
+    @SerialName("chat_linked") val chatLinked: Boolean = false,
 )
 
 val CefrLevels = listOf("A1", "A2", "B1", "B2")
@@ -200,3 +201,10 @@ data class Mission(
     @SerialName("hint_pt") val hintPt: String = "",
     @SerialName("target_words") val targetWords: List<String> = emptyList(),
 )
+
+/** Código que o aluno manda ao bot (`/conectar 123456`) para ligar o WhatsApp à conta. */
+@Serializable
+data class PairingCode(val code: String, @SerialName("expires_at") val expiresAt: String)
+
+@Serializable
+data class ChatLink(val linked: Boolean)

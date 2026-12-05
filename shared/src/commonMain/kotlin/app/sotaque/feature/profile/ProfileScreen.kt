@@ -42,6 +42,7 @@ data class ProfileActions(
     val onChangeLanguage: () -> Unit,
     val onReminders: () -> Unit,
     val onAboutYou: () -> Unit,
+    val onConnectChat: () -> Unit,
     val onTab: (Route) -> Unit,
     val onLoggedOut: () -> Unit,
 )
@@ -100,6 +101,11 @@ private fun ProfileContent(me: Me, header: Route.Profile, actions: ProfileAction
             val interests = Interests.filter { it.first in me.interests }.joinToString { it.second }
             Option("Nome e interesses", actions.onAboutYou, caption = interests.ifBlank { "Nenhum interesse escolhido" })
             Option("Lembretes", actions.onReminders, caption = "Horários e avisos")
+            Option(
+                "Conectar WhatsApp",
+                actions.onConnectChat,
+                caption = if (me.chatLinked) "Ligado à conta" else "Traga seus cartões do WhatsApp",
+            )
         }
 
         if (me.email.isNotBlank()) {

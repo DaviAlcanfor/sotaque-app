@@ -34,7 +34,7 @@ Estado: **protótipo**, Android primeiro. O iOS já está no código comum, mas 
 |---|---|---|
 | Login e cadastro | | Pronta |
 | Escolha de idioma e nível | `Language.dc.html` | Pronta |
-| Home com os tópicos e os atalhos de prática | `Main.dc.html` | Pronta (sem streak nem missão ainda) |
+| Home com os tópicos e a barra inferior (Conversar, Revisar, Progresso, Perfil) | `Main.dc.html` | Pronta, com streak e nome; sem missão do dia ainda |
 | Lição com as expressões | | Pronta, com árabe da direita para a esquerda |
 | Conversa com correção | `Chat.dc.html` | Pronta, com o core-api: texto e áudio gravado (Android; iOS ainda não grava) |
 | Modo ao vivo (ligação com o tutor) | `Voice.dc.html` | Pronta, com o OpenAI Realtime: microfone aberto, interrupção, legenda e mudo (Android; iOS ainda não) |

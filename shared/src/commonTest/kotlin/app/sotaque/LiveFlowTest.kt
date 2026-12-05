@@ -143,4 +143,14 @@ class LiveFlowTest {
 
         assertEquals("je suis allé", corrections.single().corrected)
     }
+
+    @Test
+    fun aCaptionIsTranslatedOnRequest() = runTest {
+        val server = FakeServer(token = "abc")
+        server.on("/api/v1/me/languages/fr/live/translation", json = """{"text_pt": "Que legal!"}""")
+
+        val translated = withContext(Dispatchers.Default) { server.api.translateCaption("fr", "Ah, sympa !") }
+
+        assertEquals("Que legal!", translated)
+    }
 }

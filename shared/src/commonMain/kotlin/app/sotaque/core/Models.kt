@@ -215,3 +215,9 @@ data class PairingCode(val code: String, @SerialName("expires_at") val expiresAt
 
 @Serializable
 data class ChatLink(val linked: Boolean)
+
+@Serializable
+data class Caption(val text: String)
+
+@Serializable
+data class CaptionTranslation(@SerialName("text_pt") val textPt: String)

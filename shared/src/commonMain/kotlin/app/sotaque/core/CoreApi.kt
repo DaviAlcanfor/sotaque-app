@@ -187,6 +187,14 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
         http.post("api/v1/me/languages/$languageCode/live") { withSession() }.bodyOrThrow()
 
     /** Fim da chamada: as falas entram na conversa e no progresso do idioma. */
+    /** Tradução de uma legenda do tutor (o aluno tocou nela). */
+    suspend fun translateCaption(languageCode: String, text: String): String =
+        http.post("api/v1/me/languages/$languageCode/live/translation") {
+            withSession()
+            contentType(ContentType.Application.Json)
+            setBody(Caption(text))
+        }.bodyOrThrow<CaptionTranslation>().textPt
+
     /** Grava a chamada e devolve o que o tutor corrigiu nas falas do aluno. */
     suspend fun saveLiveTranscript(languageCode: String, transcript: LiveTranscript): List<Correction> =
         http.post("api/v1/me/languages/$languageCode/live/transcript") {

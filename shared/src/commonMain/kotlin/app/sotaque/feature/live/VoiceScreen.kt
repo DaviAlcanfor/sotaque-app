@@ -109,7 +109,17 @@ fun VoiceScreen(viewModel: LiveViewModel, header: Route.Voice, onBack: () -> Uni
             }
             if (captions && state.phase != CallPhase.Ended) {
                 if (state.you.isNotEmpty()) Caption("Você", state.you, dark = true)
-                if (state.tutor.isNotEmpty()) Caption("${header.tutorName} · legenda", state.tutor, dark = false)
+                if (state.tutor.isNotEmpty()) {
+                    // Tocar traduz (a pedido, não sempre: cada tradução é uma chamada ao modelo).
+                    val hint = if (state.tutorSpeaking || state.translation != null) "" else " · toque para traduzir"
+                    Caption(
+                        "${header.tutorName} · legenda$hint",
+                        state.tutor,
+                        dark = false,
+                        translation = state.translation,
+                        onClick = viewModel::translate,
+                    )
+                }
             }
         }
 
@@ -145,16 +155,18 @@ private fun status(phase: CallPhase, seconds: Int): String = when (phase) {
 }
 
 @Composable
-private fun Caption(who: String, text: String, dark: Boolean) {
+private fun Caption(who: String, text: String, dark: Boolean, translation: String? = null, onClick: (() -> Unit)? = null) {
     Column(
         Modifier
             .fillMaxWidth()
             .background(if (dark) SotaqueColors.FlorestaEdge else SotaqueColors.Creme, MaterialTheme.shapes.large)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(who, style = MaterialTheme.typography.labelMedium, color = if (dark) SotaqueColors.Salvia else SotaqueColors.InkMuted)
         Text(text, style = MaterialTheme.typography.bodyLarge, color = if (dark) SotaqueColors.Creme else SotaqueColors.Ink)
+        translation?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = SotaqueColors.InkMuted) }
     }
 }
 

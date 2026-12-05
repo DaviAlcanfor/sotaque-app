@@ -44,9 +44,13 @@ data class LiveState(
     /** Depois de desligar: corrigindo a chamada, e o que o tutor corrigiu (null = sem correção). */
     val checking: Boolean = false,
     val corrections: List<Correction>? = null,
+    /** A legenda do tutor em português, pedida com um toque; some na próxima fala dele. */
+    val translation: String? = null,
 )
 
 private const val LISTENING = "…"
+const val TRANSLATING = "Traduzindo…"
+private const val TRANSLATION_FAILED = "Não deu para traduzir agora."
 private const val MAX_CALL_SECONDS = 4 * 60 * 60 // o limite do core-api
 
 /** Chamada de voz bate e volta: o core-api dá a chave efêmera e o app fala direto com o Realtime. */
@@ -81,6 +85,19 @@ class LiveViewModel(
     fun toggleMute() {
         muted = !muted
         _state.update { it.copy(muted = muted) }
+    }
+
+    fun translate() {
+        val caption = state.value.tutor
+        if (caption.isBlank() || state.value.tutorSpeaking || state.value.translation != null) return
+        _state.update { it.copy(translation = TRANSLATING) }
+        viewModelScope.launch {
+            val translated = load { api.translateCaption(languageCode, caption) }
+            _state.update {
+                if (it.tutor != caption) it // o tutor já falou outra coisa
+                else it.copy(translation = (translated as? Loadable.Loaded)?.value ?: TRANSLATION_FAILED)
+            }
+        }
     }
 
     fun hangUp() {
@@ -136,7 +153,7 @@ class LiveViewModel(
     private fun on(event: RealtimeEvent, audio: LiveAudio) {
         when (event) {
             is RealtimeEvent.TutorAudio -> audio.play(event.pcm)
-            RealtimeEvent.TutorStarted -> _state.update { it.copy(tutor = "", tutorSpeaking = true) }
+            RealtimeEvent.TutorStarted -> _state.update { it.copy(tutor = "", tutorSpeaking = true, translation = null) }
             is RealtimeEvent.TutorCaption -> _state.update { it.copy(tutor = it.tutor + event.delta) }
             RealtimeEvent.TutorDone -> _state.update { it.copy(tutorSpeaking = false) }
             RealtimeEvent.LearnerStarted -> {

@@ -62,6 +62,22 @@ class HomeFlowTest {
     }
 
     @Test
+    fun theMissionOfTheDayFillsTheHomeCard() = runTest {
+        val server = server("fr")
+        server.on(
+            "/api/v1/me/languages/fr/mission",
+            json = """{"day": "2026-12-05", "title": "No café", "task": "Commande un café.", "hint_pt": "", "target_words": []}""",
+        )
+        val viewModel = HomeViewModel(server.api, "fr")
+
+        val home = withContext(Dispatchers.Default) {
+            withTimeout(5_000) { viewModel.state.first { it is Loadable.Loaded && it.value.mission != null } }
+        }
+
+        assertEquals("No café", (home as Loadable.Loaded).value.mission?.title)
+    }
+
+    @Test
     fun anotherScriptStartsWithTheAlphabetTopic() = runTest {
         val first = topics(load("ar")).first()
 

@@ -9,16 +9,16 @@ divergência fica registrada aqui.
 
 | Tela | Referência | Distância | O que falta |
 |---|---|---|---|
-| Home | `Main` | Feito, menos missão e % por tópico | Cabeçalho verde com idioma, streak, "Olá, nome" e "Bora conversar?"; tópicos em cartões; barra inferior. O cartão do dia é "Converse com o tutor" até existir missão; o tópico mostra o nível em vez de "% concluído" |
+| Home | `Main` | Feito, menos % por tópico | Cabeçalho verde com idioma, streak, "Olá, nome" e "Bora conversar?"; tópicos em cartões; barra inferior. O cartão do dia é a missão de hoje ("Converse com o tutor" enquanto ela carrega ou se o tutor falhar); o tópico mostra o nível em vez de "% concluído" |
 | Progresso | `Progress` | Feito com os dados de hoje | Streak, semana em círculos, nível/cartões/acerto e a dica do Tico como na referência. "Rumo ao B1" virou "Seus cartões" (firmes) e "Onde você mais erra", até definirmos as barras por habilidade. |
 | Quiz | `Quiz` | Feito | Cartão da pergunta, opções com selo A–D e faixa do resultado no rodapé. As perguntas continuam as do core-api ("O que quer dizer?", "Qual é a forma certa?"), não "Complete a frase" |
 | Lição do alfabeto | `AlphabetLesson` | Feito | Cartão central, formas em fundo afundado, exemplo com a letra destacada e a figura (só onde há pixel art). Conteúdo real do core-api (28 letras do árabe, 24 caracteres do chinês) |
 | Escolha de idioma | `Language` | Feito | Frase no idioma, tutor sob o avatar e a nota do fim. O seletor de nível fica (o app precisa dele; a referência não tem) |
-| Conversa | `Chat` | Feito, menos a missão | Falta "Missão do dia" no cabeçalho e a linha "Missão concluída": o app ainda não tem missão |
+| Conversa | `Chat` | Feito, menos "Missão concluída" | Aberta pela missão: "Missão do dia" no cabeçalho e a tarefa no topo. Falta a linha "Missão concluída": ninguém decide ainda quando a missão foi cumprida |
 | Trilha do alfabeto | `AlphabetTrack` | Feito | Visual igual, com a trilha do aluno vinda do core-api; concluir a lição cria os cartões |
 | Revisão | `Review` | Feito, menos o mnemônico | Falta a dica do Tico abaixo do cartão: o core-api não guarda mnemônico |
 | Ao vivo | `Voice` | Pequena, de propósito | A referência é "segure para falar"; o app usa microfone aberto com detecção de turno do Realtime (mais natural numa ligação). Falta a correção marcada na fala do aluno e a tradução da legenda |
-| Perfil | (nenhuma) | Sem referência | Aba nova: idioma e nível (trocar), Lembretes e Sair. Pedir uma tela no artifact |
+| Perfil | (nenhuma) | Sem referência | Aba nova: idioma e nível (trocar), nome e interesses, Lembretes e Sair. Pedir uma tela no artifact |
 | Lembretes | `Notifications`, `NotificationPlan` | Não comparável | A referência é a notificação na tela de bloqueio e um plano em tabela; a tela de ajustes do app não tem referência. Pedir uma no artifact antes de mexer |
 
 ## Decisões
@@ -33,7 +33,7 @@ divergência fica registrada aqui.
 
 ## Falta (depende do core-api)
 
-- Missão do dia (Home e Conversa), % concluído por tópico, mnemônico na revisão, barras por
+- Missão concluída (quem decide que foi cumprida), % concluído por tópico, mnemônico na revisão, barras por
   habilidade no Progresso ("Rumo ao B1").
 
 ## Ordem sugerida

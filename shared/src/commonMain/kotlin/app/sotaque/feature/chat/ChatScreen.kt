@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sotaque.core.Loadable
+import app.sotaque.core.Mission
 import app.sotaque.core.Route
 import app.sotaque.core.rememberVoiceRecorder
 import app.sotaque.designsystem.ChatBubble
@@ -76,7 +77,8 @@ fun ChatScreen(viewModel: ChatViewModel, header: Route.Chat, onBack: () -> Unit,
 @Composable
 private fun Conversation(chat: ChatState, header: Route.Chat, onRetry: () -> Unit, modifier: Modifier) {
     val list = rememberLazyListState()
-    val size = chat.messages.size + (if (chat.pending != null) 2 else 0) + (if (chat.error != null) 2 else 0)
+    val size = (if (chat.mission != null) 1 else 0) + chat.messages.size +
+        (if (chat.pending != null) 2 else 0) + (if (chat.error != null) 2 else 0)
     // Pela mudança de estado, não pelo tamanho: "enviando" e "respondido" têm o mesmo número de itens.
     LaunchedEffect(chat.messages.size, chat.pending, chat.error) { if (size > 0) list.animateScrollToItem(size - 1) }
 
@@ -94,6 +96,7 @@ private fun Conversation(chat: ChatState, header: Route.Chat, onRetry: () -> Uni
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        chat.mission?.let { mission -> item { MissionCard(mission) } }
         items(chat.messages, key = { it.id }) { message ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChatBubble(message.text, fromTutor = message.fromTutor, who = header.tutorName.takeIf { message.fromTutor })
@@ -112,6 +115,27 @@ private fun Conversation(chat: ChatState, header: Route.Chat, onRetry: () -> Uni
                     TextButton(onClick = onRetry) { Text("Tentar de novo", color = SotaqueColors.Floresta) }
                 }
             }
+        }
+    }
+}
+
+/** O que fazer na missão de hoje, no topo da conversa. */
+@Composable
+private fun MissionCard(mission: Mission) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(SotaqueColors.MostardaSoft, MaterialTheme.shapes.medium)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text("🎯 ${mission.title}", style = MaterialTheme.typography.titleSmall)
+        Text(mission.task, style = MaterialTheme.typography.bodyMedium)
+        if (mission.targetWords.isNotEmpty()) {
+            Text("Use: ${mission.targetWords.joinToString(", ")}", style = MaterialTheme.typography.labelMedium)
+        }
+        if (mission.hintPt.isNotBlank()) {
+            Text("💡 ${mission.hintPt}", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
         }
     }
 }
@@ -192,7 +216,8 @@ private fun ChatHeader(header: Route.Chat, onBack: () -> Unit, onCall: () -> Uni
         languageArt(header.languageCode)?.let { CircleArt(it.tutor, 40.dp) }
         Column(Modifier.weight(1f)) {
             Text(header.tutorName, style = MaterialTheme.typography.titleMedium)
-            Text("${header.languageName} · ${header.level}", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+            val mission = if (header.withMission) " · Missão do dia" else ""
+            Text("${header.languageName} · ${header.level}$mission", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
         }
         // Ligação com o tutor (modo ao vivo), como o botão de chamada de um app de mensagens.
         Box(

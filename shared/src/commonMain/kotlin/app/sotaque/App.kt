@@ -97,7 +97,7 @@ fun App(config: AppConfig) {
             composable<Route.Chat> { entry ->
                 val header = entry.toRoute<Route.Chat>()
                 ChatScreen(
-                    viewModel { ChatViewModel(api, header.languageCode) },
+                    viewModel { ChatViewModel(api, header.languageCode, header.withMission) },
                     header,
                     onBack = navController::popBackStack,
                     onCall = { navController.navigate(Route.Voice(header.languageCode, header.languageName, header.tutorName, header.level)) },

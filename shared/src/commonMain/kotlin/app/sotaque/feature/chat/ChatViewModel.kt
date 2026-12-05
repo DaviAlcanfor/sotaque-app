@@ -6,6 +6,7 @@ import app.sotaque.core.ChatMessage
 import app.sotaque.core.ChatTurn
 import app.sotaque.core.CoreApi
 import app.sotaque.core.Loadable
+import app.sotaque.core.Mission
 import app.sotaque.core.load
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,11 +23,16 @@ data class ChatState(
     val pending: String? = null,
     val failed: String? = null,
     val error: String? = null,
+    val mission: Mission? = null,
 )
 
 private const val AUDIO_LABEL = "🎤 Áudio"
 
-class ChatViewModel(private val api: CoreApi, private val languageCode: String) : ViewModel() {
+class ChatViewModel(
+    private val api: CoreApi,
+    private val languageCode: String,
+    private val withMission: Boolean = false,
+) : ViewModel() {
 
     private var retryLast: (() -> Unit)? = null
 
@@ -40,7 +46,11 @@ class ChatViewModel(private val api: CoreApi, private val languageCode: String) 
     fun refresh() {
         _state.value = Loadable.Loading
         viewModelScope.launch {
-            _state.value = load { ChatState(api.chatHistory(languageCode)) }
+            _state.value = load {
+                // A missão já foi criada na Home (vem guardada); se falhar, a conversa segue sem ela.
+                val mission = if (withMission) (load { api.mission(languageCode) } as? Loadable.Loaded)?.value else null
+                ChatState(api.chatHistory(languageCode), mission = mission)
+            }
         }
     }
 

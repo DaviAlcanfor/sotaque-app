@@ -190,3 +190,12 @@ val Interests: List<Pair<String, String>> = listOf(
 
 @Serializable
 data class Profile(@SerialName("first_name") val firstName: String, val interests: List<String>)
+
+/** Missão do dia: o core-api cria uma por dia e idioma (com o agent-api) e guarda. */
+@Serializable
+data class Mission(
+    val title: String,
+    val task: String,
+    @SerialName("hint_pt") val hintPt: String = "",
+    @SerialName("target_words") val targetWords: List<String> = emptyList(),
+)

@@ -116,6 +116,10 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
             setBody(ReviewAnswer(result.wire))
         }.bodyOrThrow()
 
+    /** Na primeira vez do dia o tutor cria a missão: pode levar alguns segundos. */
+    suspend fun mission(languageCode: String): Mission =
+        http.get("api/v1/me/languages/$languageCode/mission") { withSession() }.bodyOrThrow()
+
     suspend fun progress(languageCode: String): Progress =
         http.get("api/v1/me/languages/$languageCode/progress") { withSession() }.bodyOrThrow()
 

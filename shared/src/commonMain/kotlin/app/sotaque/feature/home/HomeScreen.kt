@@ -77,7 +77,7 @@ fun HomeScreen(viewModel: HomeViewModel, actions: HomeActions) {
 @Composable
 private fun HomeContentView(content: HomeContent, actions: HomeActions) {
     val language = content.language
-    val chat = Route.Chat(language.code, language.name, language.tutorName, content.level)
+    val chat = Route.Chat(language.code, language.name, language.tutorName, content.level, withMission = content.mission != null)
     val topics = topics(content)
 
     Column(Modifier.fillMaxSize().background(SotaqueColors.Background)) {
@@ -166,7 +166,7 @@ private fun HomeHeader(content: HomeContent, onChangeLanguage: () -> Unit, onSta
         )
         Text("Bora conversar?", style = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp, lineHeight = 44.sp), color = SotaqueColors.Creme)
 
-        // Sem missão no app ainda: o convite do dia é a conversa com o tutor.
+        // Sem missão (ainda carregando ou o tutor fora), o convite do dia é a conversa.
         Row(
             Modifier
                 .padding(top = 18.dp)
@@ -177,8 +177,9 @@ private fun HomeHeader(content: HomeContent, onChangeLanguage: () -> Unit, onSta
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Para hoje", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.Salvia)
-                Text("Converse com ${language.tutorName}", style = MaterialTheme.typography.labelLarge, color = SotaqueColors.Creme)
+                val mission = content.mission
+                Text(if (mission != null) "Missão de hoje" else "Para hoje", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.Salvia)
+                Text(mission?.title ?: "Converse com ${language.tutorName}", style = MaterialTheme.typography.labelLarge, color = SotaqueColors.Creme)
             }
             SqButton("Começar", onStart, Modifier.width(120.dp), kind = ButtonKind.Accent)
         }

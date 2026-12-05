@@ -11,6 +11,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -53,6 +55,20 @@ class ChatFlowTest {
         assertEquals(listOf(false, true), chat.messages.map { it.fromTutor })
         assertEquals("je suis allé", chat.messages.first().corrections.single().corrected)
         assertNull(chat.error)
+    }
+
+    @Test
+    fun aChatOpenedFromTheMissionShowsIt() = runTest {
+        val server = FakeServer(token = "abc")
+        server.on(CHAT_PATH, json = "[]")
+        server.on(
+            "/api/v1/me/languages/fr/mission",
+            json = """{"day": "2026-12-05", "title": "No café", "task": "Commande un café.", "hint_pt": "Use je voudrais.", "target_words": ["un café"]}""",
+        )
+
+        val chat = withContext(Dispatchers.Default) { withTimeout(5_000) { ChatViewModel(server.api, "fr", withMission = true).chat() } }
+
+        assertEquals(listOf("un café"), chat.mission?.targetWords)
     }
 
     @Test

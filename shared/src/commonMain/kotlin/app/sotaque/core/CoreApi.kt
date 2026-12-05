@@ -149,6 +149,13 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
             },
         ) { withSession() }.bodyOrThrow()
 
+    suspend fun saveProfile(profile: Profile): Profile =
+        http.put("api/v1/me/profile") {
+            withSession()
+            contentType(ContentType.Application.Json)
+            setBody(profile)
+        }.bodyOrThrow()
+
     suspend fun reminders(): Reminders = http.get("api/v1/me/reminders") { withSession() }.bodyOrThrow()
 
     suspend fun saveReminders(reminders: Reminders): Reminders =

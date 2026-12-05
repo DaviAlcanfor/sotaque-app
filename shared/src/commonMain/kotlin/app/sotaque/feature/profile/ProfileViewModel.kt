@@ -17,13 +17,12 @@ class ProfileViewModel(private val api: CoreApi) : ViewModel() {
     private val _state = MutableStateFlow<Loadable<Me>>(Loadable.Loading)
     val state: StateFlow<Loadable<Me>> = _state.asStateFlow()
 
-    init {
-        refresh()
-    }
-
+    /** Chamado quando a tela aparece; sem voltar para "carregando" se já há perfil na tela. */
     fun refresh() {
-        _state.value = Loadable.Loading
-        viewModelScope.launch { _state.value = load { api.me() } }
+        viewModelScope.launch {
+            val fresh = load { api.me() }
+            if (fresh is Loadable.Loaded || _state.value !is Loadable.Loaded) _state.value = fresh
+        }
     }
 
     fun logOut(onDone: () -> Unit) {

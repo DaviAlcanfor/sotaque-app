@@ -19,7 +19,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.sotaque.core.Interests
 import app.sotaque.core.Loadable
 import app.sotaque.core.Me
 import app.sotaque.core.Route
@@ -39,6 +41,7 @@ import app.sotaque.designsystem.solidEdge
 data class ProfileActions(
     val onChangeLanguage: () -> Unit,
     val onReminders: () -> Unit,
+    val onAboutYou: () -> Unit,
     val onTab: (Route) -> Unit,
     val onLoggedOut: () -> Unit,
 )
@@ -46,6 +49,11 @@ data class ProfileActions(
 @Composable
 fun ProfileScreen(viewModel: ProfileViewModel, header: Route.Profile, actions: ProfileActions) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Volta da edição de nome e interesses: recarrega para mostrar o novo.
+    LifecycleResumeEffect(Unit) {
+        viewModel.refresh()
+        onPauseOrDispose {}
+    }
 
     Column(Modifier.fillMaxSize().background(SotaqueColors.Background)) {
         Box(Modifier.weight(1f)) {
@@ -89,6 +97,8 @@ private fun ProfileContent(me: Me, header: Route.Profile, actions: ProfileAction
         }
 
         Card {
+            val interests = Interests.filter { it.first in me.interests }.joinToString { it.second }
+            Option("Nome e interesses", actions.onAboutYou, caption = interests.ifBlank { "Nenhum interesse escolhido" })
             Option("Lembretes", actions.onReminders, caption = "Horários e avisos")
         }
 

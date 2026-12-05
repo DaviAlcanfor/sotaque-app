@@ -54,11 +54,15 @@ class LanguagePickerViewModel(private val api: CoreApi) : ViewModel() {
 
         _state.update { it.copy(isSaving = true, error = null) }
         viewModelScope.launch {
-            val result = load { api.enroll(code, _state.value.level) }
+            // Primeira vez (sem nome ainda): antes da Home, o "Sobre você".
+            val result = load {
+                api.enroll(code, _state.value.level)
+                if (api.me().firstName.isBlank()) Route.AboutYou(code, fromProfile = false) else Route.Home(code)
+            }
 
             _state.update {
                 when (result) {
-                    is Loadable.Loaded -> it.copy(isSaving = false, destination = Route.Home(code))
+                    is Loadable.Loaded -> it.copy(isSaving = false, destination = result.value)
                     is Loadable.Failed -> it.copy(isSaving = false, error = result.message)
                     Loadable.Loading -> it
                 }

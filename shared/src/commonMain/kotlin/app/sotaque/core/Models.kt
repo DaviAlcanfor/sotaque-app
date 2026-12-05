@@ -54,6 +54,7 @@ data class Me(
     val email: String,
     @SerialName("first_name") val firstName: String,
     val enrollments: List<Enrollment>,
+    val interests: List<String> = emptyList(),
 )
 
 val CefrLevels = listOf("A1", "A2", "B1", "B2")
@@ -175,3 +176,17 @@ data class Reminders(
     @SerialName("weekly_summary") val weeklySummary: Boolean,
     @SerialName("voice_replies") val voiceReplies: Boolean,
 )
+
+/** Os interesses que o tutor usa para puxar assunto (os valores de `Interest` no core-api e no agents). */
+val Interests: List<Pair<String, String>> = listOf(
+    "music" to "Música",
+    "series" to "Séries",
+    "games" to "Games",
+    "travel" to "Viagem",
+    "work" to "Trabalho",
+    "tech" to "Tecnologia",
+    "school" to "Escola",
+)
+
+@Serializable
+data class Profile(@SerialName("first_name") val firstName: String, val interests: List<String>)

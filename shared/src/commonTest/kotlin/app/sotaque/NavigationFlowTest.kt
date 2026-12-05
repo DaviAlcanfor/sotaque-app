@@ -58,6 +58,7 @@ class NavigationFlowTest {
         val server = FakeServer(token = "abc")
         server.on("/api/v1/catalog/languages", json = LANGUAGES_JSON)
         server.on("/api/v1/me/languages/ar", json = """{"language": "ar", "level": "A2", "started_at": "2026-12-01T00:00:00Z"}""")
+        server.on("/api/v1/me", json = """{"email": "a@b.co", "first_name": "Davi", "enrollments": []}""")
         val viewModel = LanguagePickerViewModel(server.api)
         viewModel.state.first { it.languages is Loadable.Loaded }
 
@@ -66,5 +67,20 @@ class NavigationFlowTest {
         viewModel.onConfirm()
 
         assertEquals(Route.Home("ar"), viewModel.state.first { it.destination != null }.destination)
+    }
+
+    @Test
+    fun theFirstLanguageAsksNameAndInterestsBeforeHome() = runTest {
+        val server = FakeServer(token = "abc")
+        server.on("/api/v1/catalog/languages", json = LANGUAGES_JSON)
+        server.on("/api/v1/me/languages/fr", json = """{"language": "fr", "level": "A1", "started_at": "2026-12-01T00:00:00Z"}""")
+        server.on("/api/v1/me", json = """{"email": "a@b.co", "first_name": "", "enrollments": []}""")
+        val viewModel = LanguagePickerViewModel(server.api)
+        viewModel.state.first { it.languages is Loadable.Loaded }
+
+        viewModel.onSelectLanguage("fr")
+        viewModel.onConfirm()
+
+        assertEquals(Route.AboutYou("fr", fromProfile = false), viewModel.state.first { it.destination != null }.destination)
     }
 }

@@ -36,6 +36,8 @@ import app.sotaque.feature.live.LiveViewModel
 import app.sotaque.feature.live.VoiceScreen
 import app.sotaque.feature.practice.RemindersScreen
 import app.sotaque.feature.practice.RemindersViewModel
+import app.sotaque.feature.profile.AboutYouScreen
+import app.sotaque.feature.profile.AboutYouViewModel
 import app.sotaque.feature.profile.ProfileActions
 import app.sotaque.feature.profile.ProfileScreen
 import app.sotaque.feature.profile.ProfileViewModel
@@ -156,6 +158,15 @@ fun App(config: AppConfig) {
                     onLoggedOut = { navController.replaceAll(Route.Login) },
                 )
             }
+            composable<Route.AboutYou> { entry ->
+                val route = entry.toRoute<Route.AboutYou>()
+                AboutYouScreen(
+                    viewModel { AboutYouViewModel(api) },
+                    firstTime = !route.fromProfile,
+                    onDone = { if (route.fromProfile) navController.popBackStack() else navController.replaceAll(Route.Home(route.languageCode)) },
+                    onLoggedOut = { navController.replaceAll(Route.Login) },
+                )
+            }
             composable<Route.Profile> { entry ->
                 val header = entry.toRoute<Route.Profile>()
                 ProfileScreen(
@@ -164,6 +175,7 @@ fun App(config: AppConfig) {
                     ProfileActions(
                         onChangeLanguage = { navController.navigate(Route.LanguagePicker) },
                         onReminders = { navController.navigate(Route.Reminders) },
+                        onAboutYou = { navController.navigate(Route.AboutYou(header.languageCode, fromProfile = true)) },
                         onTab = navController::openTab,
                         onLoggedOut = { navController.replaceAll(Route.Login) },
                     ),

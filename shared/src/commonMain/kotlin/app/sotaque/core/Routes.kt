@@ -48,6 +48,10 @@ sealed interface Route {
     @Serializable
     data object Reminders : Route
 
+    /** Nome e interesses: logo depois do primeiro idioma ([languageCode] é a Home de destino) ou pelo Perfil. */
+    @Serializable
+    data class AboutYou(val languageCode: String, val fromProfile: Boolean) : Route
+
     @Serializable
     data class Profile(val languageCode: String, val languageName: String, val tutorName: String, val level: String) : Route
 }

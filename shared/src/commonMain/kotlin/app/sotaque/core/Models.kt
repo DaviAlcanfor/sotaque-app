@@ -165,3 +165,13 @@ data class AlphabetLesson(val number: Int, val state: String, val due: Int, val 
 /** A trilha do aluno, de três em três letras; sai dos cartões que ele já tem (core-api). */
 @Serializable
 data class AlphabetTrack(val learned: Int, val total: Int, val lessons: List<AlphabetLesson>)
+
+/** Lembretes da conta. Por enquanto só ficam salvos no core-api; o envio por push ainda não existe. */
+@Serializable
+data class Reminders(
+    val hours: List<Int>,
+    @SerialName("review_due") val reviewDue: Boolean,
+    @SerialName("daily_mission") val dailyMission: Boolean,
+    @SerialName("weekly_summary") val weeklySummary: Boolean,
+    @SerialName("voice_replies") val voiceReplies: Boolean,
+)

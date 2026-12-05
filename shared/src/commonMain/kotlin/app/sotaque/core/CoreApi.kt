@@ -149,6 +149,15 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
             },
         ) { withSession() }.bodyOrThrow()
 
+    suspend fun reminders(): Reminders = http.get("api/v1/me/reminders") { withSession() }.bodyOrThrow()
+
+    suspend fun saveReminders(reminders: Reminders): Reminders =
+        http.put("api/v1/me/reminders") {
+            withSession()
+            contentType(ContentType.Application.Json)
+            setBody(reminders)
+        }.bodyOrThrow()
+
     suspend fun alphabet(languageCode: String): AlphabetTrack =
         http.get("api/v1/me/languages/$languageCode/alphabet") { withSession() }.bodyOrThrow()
 

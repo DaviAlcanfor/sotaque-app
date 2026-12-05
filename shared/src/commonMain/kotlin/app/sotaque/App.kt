@@ -35,6 +35,7 @@ import app.sotaque.feature.lesson.LessonViewModel
 import app.sotaque.feature.live.LiveViewModel
 import app.sotaque.feature.live.VoiceScreen
 import app.sotaque.feature.practice.RemindersScreen
+import app.sotaque.feature.practice.RemindersViewModel
 import app.sotaque.feature.profile.ProfileActions
 import app.sotaque.feature.profile.ProfileScreen
 import app.sotaque.feature.profile.ProfileViewModel
@@ -168,7 +169,13 @@ fun App(config: AppConfig) {
                     ),
                 )
             }
-            composable<Route.Reminders> { RemindersScreen(onBack = navController::popBackStack) }
+            composable<Route.Reminders> {
+                RemindersScreen(
+                    viewModel { RemindersViewModel(api) },
+                    onBack = navController::popBackStack,
+                    onLoggedOut = { navController.replaceAll(Route.Login) },
+                )
+            }
         }
     }
 }

@@ -19,15 +19,16 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.sotaque.core.Loadable
 import app.sotaque.designsystem.CircleArt
+import app.sotaque.designsystem.ErrorScreen
+import app.sotaque.designsystem.LoadingScreen
 import app.sotaque.designsystem.ScreenHeader
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.resources.Res
@@ -37,12 +38,24 @@ private val Hours = listOf(7, 9, 12, 19, 21)
 
 /** Lembretes: em que horário o tutor puxa conversa, e o que mais ele manda. Padrão 9h e 19h, como no bot. */
 @Composable
-fun RemindersScreen(onBack: () -> Unit) {
-    val chosen = remember { listOf(9, 19).toMutableStateList() }
-    var review by remember { mutableStateOf(true) }
-    var mission by remember { mutableStateOf(true) }
-    var weekly by remember { mutableStateOf(false) }
-    var voice by remember { mutableStateOf(false) }
+fun RemindersScreen(viewModel: RemindersViewModel, onBack: () -> Unit, onLoggedOut: () -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    when (val content = state) {
+        Loadable.Loading -> LoadingScreen()
+        is Loadable.Failed -> if (content.sessionExpired) {
+            LaunchedEffect(Unit) { onLoggedOut() }
+        } else {
+            ErrorScreen(content.message, viewModel::refresh)
+        }
+        is Loadable.Loaded -> RemindersContent(content.value, viewModel, onBack)
+    }
+}
+
+@Composable
+private fun RemindersContent(state: RemindersState, viewModel: RemindersViewModel, onBack: () -> Unit) {
+    val reminders = state.saved
+    val chosen = reminders.hours
 
     Column(
         Modifier
@@ -68,7 +81,7 @@ fun RemindersScreen(onBack: () -> Unit) {
                         modifier = Modifier
                             .background(if (on) SotaqueColors.Floresta else SotaqueColors.Surface, MaterialTheme.shapes.extraLarge)
                             .border(2.dp, if (on) SotaqueColors.Floresta else SotaqueColors.Line, MaterialTheme.shapes.extraLarge)
-                            .clickable { if (on) chosen.remove(hour) else chosen.add(hour) }
+                            .clickable { viewModel.toggleHour(hour) }
                             .padding(horizontal = 18.dp, vertical = 10.dp),
                     )
                 }
@@ -78,11 +91,18 @@ fun RemindersScreen(onBack: () -> Unit) {
         Column(
             Modifier.fillMaxWidth().background(SotaqueColors.Surface, MaterialTheme.shapes.large).border(1.dp, SotaqueColors.Line, MaterialTheme.shapes.large).padding(vertical = 4.dp),
         ) {
-            Toggle("Revisão do dia", "Abre a revisão quando há cartas vencidas", review) { review = it }
-            Toggle("Missão do dia", "Às 8h, pelos seus interesses", mission) { mission = it }
-            Toggle("Resumo da semana", "Aos domingos: palavras novas e acerto", weekly) { weekly = it }
-            Toggle("Responder em áudio", "O tutor manda nota de voz na conversa", voice) { voice = it }
+            Toggle("Revisão do dia", "Abre a revisão quando há cartas vencidas", reminders.reviewDue) { on -> viewModel.change { it.copy(reviewDue = on) } }
+            Toggle("Missão do dia", "Às 8h, pelos seus interesses", reminders.dailyMission) { on -> viewModel.change { it.copy(dailyMission = on) } }
+            Toggle("Resumo da semana", "Aos domingos: palavras novas e acerto", reminders.weeklySummary) { on -> viewModel.change { it.copy(weeklySummary = on) } }
+            Toggle("Responder em áudio", "O tutor manda nota de voz na conversa", reminders.voiceReplies) { on -> viewModel.change { it.copy(voiceReplies = on) } }
         }
+
+        state.error?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.Danger) }
+        Text(
+            "Seus horários ficam salvos. O aviso pelo app ainda está chegando; pelo WhatsApp os lembretes já funcionam.",
+            style = MaterialTheme.typography.labelMedium,
+            color = SotaqueColors.InkMuted,
+        )
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Como chega", style = MaterialTheme.typography.titleMedium)

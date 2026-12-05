@@ -28,7 +28,7 @@ Estado: **protótipo**, Android primeiro. O iOS já está no código comum, mas 
 
 ### Telas
 
-"Visual, com amostra" quer dizer que a tela está pronta mas mostra conteúdo fixo (`feature/practice/Samples.kt`) até falar com o agents e o core-api. As telas de referência estão no [sotaque-design-system](https://github.com/DaviAlcanfor/sotaque-design-system/tree/main/screens).
+"Visual" quer dizer que a tela está pronta mas ainda não salva nada no core-api. As telas de referência estão no [sotaque-design-system](https://github.com/DaviAlcanfor/sotaque-design-system/tree/main/screens); o que falta para o app bater com elas está em `docs/plans/alinhamento-telas.md`.
 
 | Tela | Referência | No app |
 |---|---|---|
@@ -40,9 +40,9 @@ Estado: **protótipo**, Android primeiro. O iOS já está no código comum, mas 
 | Modo ao vivo (ligação com o tutor) | `Voice.dc.html` | Pronta, com o OpenAI Realtime: microfone aberto, interrupção, legenda e mudo (Android; iOS ainda não) |
 | Revisão (flashcard) | `Review.dc.html` | Pronta, com o core-api: cartões das lições e das correções |
 | Quiz | `Quiz.dc.html` | Pronta, com o core-api: perguntas dos cartões do aluno |
-| Trilha e lição do alfabeto | `AlphabetTrack.dc.html`, `AlphabetLesson.dc.html` | Visual, com amostra; o traçado das letras já dá nota |
+| Trilha e lição do alfabeto | `AlphabetTrack.dc.html`, `AlphabetLesson.dc.html` | Pronta, com o core-api: 28 letras do árabe e 24 caracteres do chinês, traçado com nota, lição concluída vira cartões |
 | Progresso | `Progress.dc.html` | Pronta, com o core-api: sequência, cartões, acerto, semana e erros |
-| Lembretes (ajustes das notificações) | `Notifications.dc.html`, `NotificationPlan.dc.html` | Visual, com amostra |
+| Lembretes (ajustes das notificações) | `Notifications.dc.html`, `NotificationPlan.dc.html` | Visual |
 
 ## Começando
 
@@ -88,7 +88,8 @@ Rodam no computador, sem emulador: o core-api é simulado com o `MockEngine` do 
 | `shared/src/commonMain/.../designsystem/` | Cores, fontes, botões, Tico, pixel art e bandeiras |
 | `shared/src/commonMain/.../feature/<nome>/` | Uma pasta por tela: ViewModel e Composable |
 | `shared/src/commonMain/.../feature/chat/` e `feature/review/` | Conversa e revisão, com ViewModel e core-api |
-| `shared/src/commonMain/.../feature/practice/` | Telas de prática ainda com amostra (alfabeto, lembretes) e o traçado das letras |
+| `shared/src/commonMain/.../feature/alphabet/` | Trilha de escrita, lição e traçado das letras |
+| `shared/src/commonMain/.../feature/practice/` | Lembretes (ainda visual, sem salvar nem enviar) |
 | `shared/src/iosMain/` | Ponto de entrada do iOS |
 
 ## Documentação

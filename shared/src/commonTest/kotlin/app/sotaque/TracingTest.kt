@@ -1,9 +1,9 @@
 package app.sotaque
 
 import androidx.compose.ui.geometry.Offset
-import app.sotaque.feature.practice.Grid
-import app.sotaque.feature.practice.rasterize
-import app.sotaque.feature.practice.scoreTrace
+import app.sotaque.feature.alphabet.Grid
+import app.sotaque.feature.alphabet.rasterize
+import app.sotaque.feature.alphabet.scoreTrace
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

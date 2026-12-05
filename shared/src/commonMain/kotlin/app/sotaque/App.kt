@@ -17,6 +17,10 @@ import app.sotaque.core.SessionStore
 import app.sotaque.core.sotaqueHttpClient
 import app.sotaque.designsystem.SotaqueTheme
 import app.sotaque.designsystem.StatusBarIcons
+import app.sotaque.feature.alphabet.AlphabetLessonScreen
+import app.sotaque.feature.alphabet.AlphabetLessonViewModel
+import app.sotaque.feature.alphabet.AlphabetTrackScreen
+import app.sotaque.feature.alphabet.AlphabetTrackViewModel
 import app.sotaque.feature.auth.AuthViewModel
 import app.sotaque.feature.auth.LoginScreen
 import app.sotaque.feature.chat.ChatScreen
@@ -30,8 +34,6 @@ import app.sotaque.feature.lesson.LessonScreen
 import app.sotaque.feature.lesson.LessonViewModel
 import app.sotaque.feature.live.LiveViewModel
 import app.sotaque.feature.live.VoiceScreen
-import app.sotaque.feature.practice.AlphabetLessonScreen
-import app.sotaque.feature.practice.AlphabetTrackScreen
 import app.sotaque.feature.practice.RemindersScreen
 import app.sotaque.feature.profile.ProfileActions
 import app.sotaque.feature.profile.ProfileScreen
@@ -134,10 +136,25 @@ fun App(config: AppConfig) {
                     onLoggedOut = { navController.replaceAll(Route.Login) },
                 )
             }
-            composable<Route.AlphabetTrack> {
-                AlphabetTrackScreen(onBack = navController::popBackStack, onOpenLesson = { navController.navigate(Route.AlphabetLesson) })
+            composable<Route.AlphabetTrack> { entry ->
+                val header = entry.toRoute<Route.AlphabetTrack>()
+                AlphabetTrackScreen(
+                    viewModel { AlphabetTrackViewModel(api, header.languageCode) },
+                    header,
+                    onBack = navController::popBackStack,
+                    onOpenLesson = { navController.navigate(Route.AlphabetLesson(header.languageCode, it)) },
+                    onLoggedOut = { navController.replaceAll(Route.Login) },
+                )
             }
-            composable<Route.AlphabetLesson> { AlphabetLessonScreen(onClose = navController::popBackStack) }
+            composable<Route.AlphabetLesson> { entry ->
+                val route = entry.toRoute<Route.AlphabetLesson>()
+                AlphabetLessonScreen(
+                    viewModel { AlphabetLessonViewModel(api, route.languageCode, route.number) },
+                    route.languageCode,
+                    onClose = navController::popBackStack,
+                    onLoggedOut = { navController.replaceAll(Route.Login) },
+                )
+            }
             composable<Route.Profile> { entry ->
                 val header = entry.toRoute<Route.Profile>()
                 ProfileScreen(

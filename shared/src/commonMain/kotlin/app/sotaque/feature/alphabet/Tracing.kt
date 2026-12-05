@@ -1,4 +1,4 @@
-package app.sotaque.feature.practice
+package app.sotaque.feature.alphabet
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background

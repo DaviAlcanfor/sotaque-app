@@ -149,6 +149,13 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
             },
         ) { withSession() }.bodyOrThrow()
 
+    suspend fun alphabet(languageCode: String): AlphabetTrack =
+        http.get("api/v1/me/languages/$languageCode/alphabet") { withSession() }.bodyOrThrow()
+
+    /** Conclui a lição [number]: as letras viram cartões e a próxima é liberada. */
+    suspend fun finishAlphabetLesson(languageCode: String, number: Int): AlphabetTrack =
+        http.post("api/v1/me/languages/$languageCode/alphabet/lessons/$number") { withSession() }.bodyOrThrow()
+
     /** Abre uma chamada ao vivo: a chave efêmera vale só para conectar, por poucos minutos. */
     suspend fun startLive(languageCode: String): LiveSession =
         http.post("api/v1/me/languages/$languageCode/live") { withSession() }.bodyOrThrow()

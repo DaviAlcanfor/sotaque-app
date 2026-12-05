@@ -118,7 +118,10 @@ private fun HomeContentView(content: HomeContent, actions: HomeActions) {
                     topic,
                     // As colunas ficam com 20 dp até a borda, como na referência.
                     Modifier.padding(start = if (i % 2 == 0) 20.dp else 0.dp, end = if (i % 2 == 1) 20.dp else 0.dp),
-                    onClick = { topic.lessonId?.let(actions.onOpenLesson) ?: actions.onPractice(Route.AlphabetTrack) },
+                    onClick = {
+                        topic.lessonId?.let(actions.onOpenLesson)
+                            ?: actions.onPractice(Route.AlphabetTrack(language.code, language.name, language.tutorName))
+                    },
                 )
             }
         }
@@ -199,7 +202,16 @@ internal data class Topic(val title: String, val meta: String, val lessonId: Int
 
 internal fun topics(content: HomeContent): List<Topic> = buildList {
     if (content.language.writingSystem == "different_alphabet") {
-        add(Topic("Alfabeto", "3 letras por lição", lessonId = null, art = null, glyphs = "ا ب"))
+        val arabic = content.language.code == "ar"
+        add(
+            Topic(
+                if (arabic) "Alfabeto" else "Caracteres",
+                if (arabic) "3 letras por lição" else "3 caracteres por lição",
+                lessonId = null,
+                art = null,
+                glyphs = if (arabic) "ا ب" else "你好",
+            ),
+        )
     }
     content.lessons.forEach { add(Topic(it.title, it.level, it.id, lessonIcon(it.slug), glyphs = null)) }
 }
@@ -217,7 +229,9 @@ private fun TopicCard(topic: Topic, modifier: Modifier, onClick: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(64.dp).background(SotaqueColors.MostardaSoft, CircleShape), contentAlignment = Alignment.Center) {
                 when {
-                    topic.glyphs != null -> ArabicText(topic.glyphs, MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp))
+                    topic.glyphs != null && topic.glyphs.any { it in '؀'..'ۿ' } ->
+                        ArabicText(topic.glyphs, MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp))
+                    topic.glyphs != null -> Text(topic.glyphs, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp))
                     topic.art != null -> PixelImage(topic.art, 48.dp)
                 }
             }

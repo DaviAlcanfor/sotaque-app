@@ -142,3 +142,26 @@ data class LiveSession(
     @SerialName("expires_at") val expiresAt: Long,
     val url: String,
 )
+
+/** Letra (árabe) ou caractere (chinês) da trilha de escrita. */
+@Serializable
+data class Glyph(
+    val symbol: String,
+    val name: String,
+    @SerialName("hint_pt") val hint: String,
+    @SerialName("example_word") val exampleWord: String = "",
+    @SerialName("example_reading") val exampleReading: String = "",
+    @SerialName("example_meaning") val exampleMeaning: String = "",
+    @SerialName("joins_next") val joinsNext: Boolean = false,
+)
+
+@Serializable
+data class AlphabetLesson(val number: Int, val state: String, val due: Int, val glyphs: List<Glyph>) {
+    val done: Boolean get() = state == "done"
+    val current: Boolean get() = state == "current"
+    val locked: Boolean get() = state == "locked"
+}
+
+/** A trilha do aluno, de três em três letras; sai dos cartões que ele já tem (core-api). */
+@Serializable
+data class AlphabetTrack(val learned: Int, val total: Int, val lessons: List<AlphabetLesson>)

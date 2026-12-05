@@ -40,10 +40,10 @@ sealed interface Route {
     data class Progress(val languageCode: String, val languageName: String, val tutorName: String, val level: String) : Route
 
     @Serializable
-    data object AlphabetTrack : Route
+    data class AlphabetTrack(val languageCode: String, val languageName: String, val tutorName: String) : Route
 
     @Serializable
-    data object AlphabetLesson : Route
+    data class AlphabetLesson(val languageCode: String, val number: Int) : Route
 
     @Serializable
     data object Reminders : Route

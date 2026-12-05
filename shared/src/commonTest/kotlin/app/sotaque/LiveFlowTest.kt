@@ -2,6 +2,7 @@ package app.sotaque
 
 import app.sotaque.core.LiveAudio
 import app.sotaque.core.LiveLine
+import app.sotaque.core.LiveTranscript
 import app.sotaque.feature.live.CallPhase
 import app.sotaque.feature.live.CallTranscript
 import app.sotaque.feature.live.LiveViewModel
@@ -126,5 +127,20 @@ class LiveFlowTest {
 
         assertEquals("O modo ao vivo não está disponível agora. Tente de novo.", state.error)
         assertEquals("/api/v1/me/languages/fr/live", server.requests.single().url.encodedPath)
+    }
+
+    @Test
+    fun savingTheCallBringsTheCorrections() = runTest {
+        val server = FakeServer(token = "abc")
+        server.on(
+            "/api/v1/me/languages/fr/live/transcript",
+            json = """[{"original": "je vais", "corrected": "je suis allé", "category": "grammar", "explanation_pt": "Passado."}]""",
+        )
+
+        val corrections = withContext(Dispatchers.Default) {
+            server.api.saveLiveTranscript("fr", LiveTranscript(listOf(LiveLine("user", "Samedi je vais")), 30))
+        }
+
+        assertEquals("je suis allé", corrections.single().corrected)
     }
 }

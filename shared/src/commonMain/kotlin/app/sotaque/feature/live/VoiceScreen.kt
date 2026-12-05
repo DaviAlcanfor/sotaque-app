@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sotaque.core.Route
 import app.sotaque.core.rememberLiveAudio
 import app.sotaque.designsystem.CircleArt
+import app.sotaque.designsystem.CorrectionCard
 import app.sotaque.designsystem.MicIcon
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.languageArt
@@ -101,12 +102,18 @@ fun VoiceScreen(viewModel: LiveViewModel, header: Route.Voice, onBack: () -> Uni
                 Caption("Ops", error, dark = true)
                 TextButton(onClick = { seconds = 0; viewModel.connect(audio) }) { Text("Tentar de novo", color = SotaqueColors.Mostarda) }
             }
-            if (captions) {
+            if (state.checking) Caption(header.tutorName, "Corrigindo a chamada…", dark = false)
+            state.corrections?.let { corrections ->
+                if (corrections.isEmpty()) Caption(header.tutorName, "Sem erros nessa chamada. Mandou bem!", dark = false)
+                corrections.forEach { CorrectionCard(it.original, it.corrected, it.explanation) }
+            }
+            if (captions && state.phase != CallPhase.Ended) {
                 if (state.you.isNotEmpty()) Caption("Você", state.you, dark = true)
                 if (state.tutor.isNotEmpty()) Caption("${header.tutorName} · legenda", state.tutor, dark = false)
             }
         }
 
+        val ended = state.phase == CallPhase.Ended
         Row(
             Modifier.fillMaxWidth().padding(top = 20.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -115,7 +122,7 @@ fun VoiceScreen(viewModel: LiveViewModel, header: Route.Voice, onBack: () -> Uni
             VoiceControl("Legenda", 52.dp, if (captions) SotaqueColors.Salvia else SotaqueColors.FlorestaEdge, onClick = { captions = !captions }) {
                 Text("CC", color = SotaqueColors.Floresta, style = MaterialTheme.typography.labelLarge)
             }
-            VoiceControl(
+            if (!ended) VoiceControl(
                 if (state.muted) "Microfone mudo" else "Fale à vontade",
                 76.dp,
                 if (state.muted) SotaqueColors.FlorestaEdge else SotaqueColors.Mostarda,
@@ -123,7 +130,8 @@ fun VoiceScreen(viewModel: LiveViewModel, header: Route.Voice, onBack: () -> Uni
             ) {
                 MicIcon(if (state.muted) SotaqueColors.Salvia else SotaqueColors.Floresta, 32.dp)
             }
-            VoiceControl("Encerrar", 52.dp, SotaqueColors.Danger, onClick = close) {
+            // Encerrar fica na tela para mostrar a correção; depois, o mesmo botão sai.
+            VoiceControl(if (ended) "Sair" else "Encerrar", 52.dp, SotaqueColors.Danger, onClick = if (ended) onBack else viewModel::hangUp) {
                 Text("✕", color = SotaqueColors.Creme, style = MaterialTheme.typography.titleMedium)
             }
         }

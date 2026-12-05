@@ -181,13 +181,13 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
         http.post("api/v1/me/languages/$languageCode/live") { withSession() }.bodyOrThrow()
 
     /** Fim da chamada: as falas entram na conversa e no progresso do idioma. */
-    suspend fun saveLiveTranscript(languageCode: String, transcript: LiveTranscript) {
+    /** Grava a chamada e devolve o que o tutor corrigiu nas falas do aluno. */
+    suspend fun saveLiveTranscript(languageCode: String, transcript: LiveTranscript): List<Correction> =
         http.post("api/v1/me/languages/$languageCode/live/transcript") {
             withSession()
             contentType(ContentType.Application.Json)
             setBody(transcript)
-        }.bodyOrThrow<Unit>()
-    }
+        }.bodyOrThrow()
 
     private suspend fun authenticate(action: String, credentials: Credentials) {
         val response = http.post("$AUTH_PATH/$action") {

@@ -3,6 +3,7 @@ package app.sotaque.feature.live
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.sotaque.core.CoreApi
+import app.sotaque.core.Correction
 import app.sotaque.core.LiveAudio
 import app.sotaque.core.LiveLine
 import app.sotaque.core.LiveSession
@@ -40,6 +41,9 @@ data class LiveState(
     val muted: Boolean = false,
     val error: String? = null,
     val sessionExpired: Boolean = false,
+    /** Depois de desligar: corrigindo a chamada, e o que o tutor corrigiu (null = sem correção). */
+    val checking: Boolean = false,
+    val corrections: List<Correction>? = null,
 )
 
 private const val LISTENING = "…"
@@ -119,12 +123,14 @@ class LiveViewModel(
     }
 
     /** Desligar (ou fechar a tela) cancela a chamada; o envio das falas não pode cair junto.
-     *  Falhou: a chamada já aconteceu, só não entra no histórico. */
+     *  Falhou: a chamada já aconteceu, só não entra no histórico nem é corrigida. */
     private suspend fun save(lines: List<LiveLine>, seconds: Int) {
         if (lines.isEmpty()) return
-        withContext(NonCancellable) {
-            runCatching { api.saveLiveTranscript(languageCode, LiveTranscript(lines, seconds)) }
+        _state.update { it.copy(checking = true) }
+        val corrections = withContext(NonCancellable) {
+            runCatching { api.saveLiveTranscript(languageCode, LiveTranscript(lines, seconds)) }.getOrNull()
         }
+        _state.update { it.copy(checking = false, corrections = corrections) }
     }
 
     private fun on(event: RealtimeEvent, audio: LiveAudio) {

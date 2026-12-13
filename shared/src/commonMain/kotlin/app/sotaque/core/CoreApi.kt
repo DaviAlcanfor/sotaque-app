@@ -62,6 +62,9 @@ private data class ReviewAnswer(val result: String)
 @Serializable
 private data class ChatText(val text: String)
 
+@Serializable
+private data class Device(val token: String)
+
 val SotaqueJson = Json { ignoreUnknownKeys = true }
 
 fun sotaqueHttpClient(baseUrl: String, engine: HttpClient = HttpClient()): HttpClient =
@@ -81,7 +84,28 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
 
     suspend fun logIn(email: String, password: String) = authenticate("login", Credentials(email, password))
 
+    private var deviceToken: String? = null
+
+    /** Registra este aparelho para receber os lembretes por push. */
+    suspend fun registerDevice(token: String) {
+        val response = http.put("api/v1/me/devices") {
+            withSession()
+            contentType(ContentType.Application.Json)
+            setBody(Device(token))
+        }
+        if (response.status.isSuccess()) deviceToken = token
+    }
+
     suspend fun logOut() {
+        deviceToken?.let { token ->
+            runCatching {
+                http.delete("api/v1/me/devices") {
+                    withSession()
+                    contentType(ContentType.Application.Json)
+                    setBody(Device(token))
+                }
+            }
+        }
         runCatching { http.delete("$AUTH_PATH/session") { withSession() } }
         session.token = null
     }
@@ -99,6 +123,9 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
 
     suspend fun lessons(languageCode: String): List<LessonSummary> =
         http.get("api/v1/catalog/languages/$languageCode/lessons").bodyOrThrow()
+
+    suspend fun lessonProgress(languageCode: String): List<LessonProgress> =
+        http.get("api/v1/me/languages/$languageCode/lesson-progress") { withSession() }.bodyOrThrow()
 
     suspend fun lesson(id: Int): Lesson = http.get("api/v1/catalog/lessons/$id").bodyOrThrow()
 

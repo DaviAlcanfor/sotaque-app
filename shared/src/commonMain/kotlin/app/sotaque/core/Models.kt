@@ -17,6 +17,14 @@ data class Language(
     val isRightToLeft: Boolean get() = textDirection == "rtl"
 }
 
+/** Quantas expressões da lição o aluno já salvou. */
+@Serializable
+data class LessonProgress(
+    @SerialName("lesson_id") val lessonId: Int,
+    val saved: Int,
+    val total: Int,
+)
+
 @Serializable
 data class LessonSummary(
     val id: Int,
@@ -173,7 +181,7 @@ data class AlphabetLesson(val number: Int, val state: String, val due: Int, val 
 @Serializable
 data class AlphabetTrack(val learned: Int, val total: Int, val lessons: List<AlphabetLesson>)
 
-/** Lembretes da conta. Por enquanto só ficam salvos no core-api; o envio por push ainda não existe. */
+/** Lembretes da conta. O core-api manda o push nos horários escolhidos. */
 @Serializable
 data class Reminders(
     val hours: List<Int>,

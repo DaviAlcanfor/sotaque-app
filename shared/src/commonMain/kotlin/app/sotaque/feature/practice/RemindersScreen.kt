@@ -99,7 +99,7 @@ private fun RemindersContent(state: RemindersState, viewModel: RemindersViewMode
 
         state.error?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.Danger) }
         Text(
-            "Seus horários ficam salvos. O aviso pelo app ainda está chegando; pelo WhatsApp os lembretes já funcionam.",
+            "Os avisos chegam no Android, se as notificações do Sotaque estiverem permitidas.",
             style = MaterialTheme.typography.labelMedium,
             color = SotaqueColors.InkMuted,
         )

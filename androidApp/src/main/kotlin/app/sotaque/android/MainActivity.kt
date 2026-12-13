@@ -1,14 +1,20 @@
 package app.sotaque.android
 
+import android.Manifest
 import android.content.Context
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
 import app.sotaque.App
 import app.sotaque.AppConfig
 import app.sotaque.core.SessionStore
+import com.google.firebase.messaging.FirebaseMessaging
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 
 private const val PREFS = "sotaque_session"
 private const val SESSION_KEY = "session_token"
@@ -22,13 +28,26 @@ private class PreferencesSessionStore(context: Context) : SessionStore {
         set(value) = prefs.edit { putString(SESSION_KEY, value) }
 }
 
+private suspend fun pushToken(): String? = suspendCoroutine { continuation ->
+    FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+        continuation.resume(if (task.isSuccessful) task.result else null)
+    }
+}
+
 class MainActivity : ComponentActivity() {
+
+    // Sem a permissão o Android só não mostra o aviso; o resto do app segue igual.
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        val config = AppConfig(BuildConfig.API_BASE_URL, PreferencesSessionStore(applicationContext))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+
+        val config = AppConfig(BuildConfig.API_BASE_URL, PreferencesSessionStore(applicationContext), ::pushToken)
         setContent { App(config) }
     }
 }

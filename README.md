@@ -42,18 +42,22 @@ Estado: **protótipo**, Android primeiro. O iOS já está no código comum, mas 
 | Quiz | `Quiz.dc.html` | Pronta, com o core-api: perguntas dos cartões do aluno |
 | Trilha e lição do alfabeto | `AlphabetTrack.dc.html`, `AlphabetLesson.dc.html` | Pronta, com o core-api: 28 letras do árabe e 24 caracteres do chinês, traçado com nota, lição concluída vira cartões |
 | Progresso | `Progress.dc.html` | Pronta, com o core-api: sequência, cartões, acerto, semana e erros |
-| Lembretes (ajustes das notificações) | `Notifications.dc.html`, `NotificationPlan.dc.html` | Salva os ajustes no core-api; o aviso por push ainda não sai |
+| Lembretes (ajustes das notificações) | `Notifications.dc.html`, `NotificationPlan.dc.html` | Salva os ajustes no core-api; o push sai no Android (configurado em `androidApp/google-services.json`) |
 
 ## Começando
 
 Pré-requisitos: Android Studio (traz o JDK) e o core-api rodando.
+
+Para o push, o `google-services.json` já está em `androidApp/` (configuração do cliente, não é a chave de serviço). O app aponta para o core-api em produção.
+
+Para rodar contra um core-api local:
 
 1. Suba o core-api aceitando o endereço do emulador:
 
    ```sh
    cd sotaque-core-api
    export DJANGO_DEBUG=1 DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,10.0.2.2
-   uv run python manage.py migrate && uv run python manage.py loaddata demo_fr
+   uv run python manage.py migrate
    uv run python manage.py runserver 0.0.0.0:8000
    ```
 
@@ -68,7 +72,7 @@ Pela linha de comando:
 
 ## Configuração
 
-O endereço do core-api vem de `sotaque.apiBaseUrl` em `gradle.properties`. O padrão `http://10.0.2.2:8000/` é o seu computador visto de dentro do emulador. Num celular de verdade, use o IP do computador na rede (`-Psotaque.apiBaseUrl=http://192.168.0.10:8000/`) e acrescente esse IP em `androidApp/src/main/res/xml/network_security_config.xml`.
+O endereço do core-api vem de `sotaque.apiBaseUrl` em `gradle.properties`. O padrão é o core-api em produção; `http://10.0.2.2:8000/` é o seu computador visto de dentro do emulador. Num celular de verdade, use o IP do computador na rede (`-Psotaque.apiBaseUrl=http://192.168.0.10:8000/`) e acrescente esse IP em `androidApp/src/main/res/xml/network_security_config.xml`.
 
 ## Testes e qualidade
 
@@ -89,7 +93,7 @@ Rodam no computador, sem emulador: o core-api é simulado com o `MockEngine` do 
 | `shared/src/commonMain/.../feature/<nome>/` | Uma pasta por tela: ViewModel e Composable |
 | `shared/src/commonMain/.../feature/chat/` e `feature/review/` | Conversa e revisão, com ViewModel e core-api |
 | `shared/src/commonMain/.../feature/alphabet/` | Trilha de escrita, lição e traçado das letras |
-| `shared/src/commonMain/.../feature/practice/` | Lembretes (salvos no core-api; envio por push ainda não) |
+| `shared/src/commonMain/.../feature/practice/` | Lembretes (salvos no core-api, que manda o push) |
 | `shared/src/iosMain/` | Ponto de entrada do iOS |
 
 ## Documentação

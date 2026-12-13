@@ -1,19 +1,17 @@
 package app.sotaque.designsystem
 
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +42,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.sotaque.core.LocalEffects
@@ -52,6 +54,7 @@ import app.sotaque.resources.Res
 import app.sotaque.resources.ic_flame
 import app.sotaque.resources.ic_sound
 import app.sotaque.resources.tico
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.imageResource
 import org.jetbrains.compose.resources.painterResource
@@ -84,11 +87,27 @@ fun SqButton(
     val pressed by interaction.collectIsPressedAsState()
     // O botão "afunda" na borda enquanto o dedo está nele.
     val lift by animateDpAsState(if (pressed) 0.dp else (-4).dp, if (effects.reduceMotion) snap() else spring())
+    // Toque rápido numa tela que rola nem chega a marcar "pressionado": o clique dá um pulinho próprio.
+    val pop = remember { Animatable(1f) }
+    val scope = rememberCoroutineScope()
 
-    Box(modifier.background(if (enabled) edge else Color.Transparent, MaterialTheme.shapes.medium)) {
+    Box(
+        modifier
+            .graphicsLayer {
+                scaleX = pop.value
+                scaleY = pop.value
+            }
+            .background(if (enabled) edge else Color.Transparent, MaterialTheme.shapes.medium),
+    ) {
         Button(
             onClick = {
                 effects.play(Sfx.Tap)
+                if (!effects.reduceMotion) {
+                    scope.launch {
+                        pop.snapTo(.94f)
+                        pop.animateTo(1f, spring(dampingRatio = .4f, stiffness = 600f))
+                    }
+                }
                 onClick()
             },
             enabled = enabled,
@@ -115,14 +134,23 @@ fun Modifier.tappable(enabled: Boolean = true, sound: Sfx? = Sfx.Tap, onClick: (
     val focused by interaction.collectIsFocusedAsState()
     val still = effects.reduceMotion
     val scale by animateFloatAsState(if (pressed && !still) .95f else 1f, if (still) snap() else spring(dampingRatio = .5f, stiffness = 700f))
+    // Igual ao SqButton: o clique sempre dá o pulinho, mesmo num toque rápido.
+    val pop = remember { Animatable(1f) }
+    val scope = rememberCoroutineScope()
     return graphicsLayer {
-        scaleX = scale
-        scaleY = scale
+        scaleX = scale * pop.value
+        scaleY = scale * pop.value
     }
         // Sem indicação de toque, quem navega por teclado ou acesso por chave precisa ver onde está o foco.
         .then(if (focused) Modifier.border(3.dp, SotaqueColors.Floresta, MaterialTheme.shapes.medium) else Modifier)
         .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button) {
         sound?.let(effects::play)
+        if (!still) {
+            scope.launch {
+                pop.snapTo(.92f)
+                pop.animateTo(1f, spring(dampingRatio = .4f, stiffness = 600f))
+            }
+        }
         onClick()
     }
 }

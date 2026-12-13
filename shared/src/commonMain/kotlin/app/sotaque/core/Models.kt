@@ -44,6 +44,7 @@ data class Expression(
     val romanization: String,
     @SerialName("note_pt") val note: String,
     val blocks: List<Block> = emptyList(), // a frase em pedaços, quando o conteúdo tem
+    val image: String = "", // emoji do significado (vocabulário); vazio quando não há
 )
 
 /** Um pedaço da frase: a palavra, a função gramatical e o que ela quer dizer. */
@@ -183,7 +184,12 @@ data class Glyph(
     @SerialName("example_reading") val exampleReading: String = "",
     @SerialName("example_meaning") val exampleMeaning: String = "",
     @SerialName("joins_next") val joinsNext: Boolean = false,
+    val examples: List<GlyphExample> = emptyList(), // mais exemplos, com imagem; core-api antigo não manda
 )
+
+/** Uma palavra de exemplo de um som ou letra: "bateau" (batô) = barco ⛵. */
+@Serializable
+data class GlyphExample(val word: String, val reading: String, val meaning: String, val image: String = "")
 
 @Serializable
 data class AlphabetLesson(

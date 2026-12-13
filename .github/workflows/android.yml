@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write # publicar o APK e os prints numa release por branch
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,8 +16,25 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :shared:testAndroidHostTest :androidApp:assembleDebug
+      - run: sudo apt-get install -y fonts-noto-color-emoji # emoji nos prints das telas
+      - run: ./gradlew :shared:testAndroidHostTest :shared:jvmTest :androidApp:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: sotaque-debug-apk
           path: androidApp/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sotaque-screenshots
+          path: shared/build/screenshots/*.png
+      # Link fixo do último APK e dos prints de cada branch (Releases do GitHub), fora de PR.
+      - name: Publicar APK e prints na release da branch
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="ci-${GITHUB_REF_NAME//\//-}"
+          (cd shared/build/screenshots && zip -q "$GITHUB_WORKSPACE/screenshots.zip" ./*.png)
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
+            --title "Último build: $GITHUB_REF_NAME" --notes "APK de teste e prints das telas do último build desta branch."
+          gh release upload "$tag" androidApp/build/outputs/apk/debug/*.apk screenshots.zip --clobber

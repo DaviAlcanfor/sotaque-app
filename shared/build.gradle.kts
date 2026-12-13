@@ -17,6 +17,9 @@ kotlin {
         withHostTest {}
     }
 
+    // Só para os testes de captura (jvmTest): desenha as telas em PNG sem celular, no CI.
+    jvm()
+
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
         target.binaries.framework {
             baseName = "Shared"
@@ -47,6 +50,10 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
+        }
+        jvmTest.dependencies {
+            implementation(libs.compose.desktop.linux) // motor de desenho (Skia) para o PNG
+            implementation(libs.kotlinx.coroutines.swing) // Dispatchers.Main dos ViewModels
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

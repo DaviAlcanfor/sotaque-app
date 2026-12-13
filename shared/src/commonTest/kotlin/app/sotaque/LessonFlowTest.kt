@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 
 private const val LANGUAGE = """{"code": "fr", "name_pt": "Francês", "tutor_name": "Camille", "text_direction": "ltr", "writing_system": "same_alphabet", "romanization": ""}"""
 
-private fun lesson(body: String, texts: List<String>) = """{"id": 7, "slug": "na-padaria", "title": "Na padaria", "summary": "Pedir pão.", "level": "A1",
+private fun lesson(body: String, texts: List<String>, kind: String = "phrases") = """{"id": 7, "slug": "na-padaria", "title": "Na padaria", "summary": "Pedir pão.", "level": "A1", "kind": "$kind",
   "body_pt": "$body", "language": $LANGUAGE,
   "expressions": [${texts.mapIndexed { i, t -> """{"id": ${i + 1}, "text": "$t", "translation_pt": "t$i", "romanization": "", "note_pt": ""}""" }.joinToString()}]}"""
 
@@ -42,9 +42,9 @@ class LessonFlowTest {
 
     private fun LessonFlowViewModel.flow(): LessonFlow = (state.value as Loadable.Loaded).value
 
-    private fun server(body: String = "", texts: List<String> = listOf("Bonjour", "Une baguette, s'il vous plaît")) =
+    private fun server(body: String = "", texts: List<String> = listOf("Bonjour", "Une baguette, s'il vous plaît"), kind: String = "phrases") =
         FakeServer(token = "abc").apply {
-            on("/api/v1/catalog/lessons/7", json = lesson(body, texts))
+            on("/api/v1/catalog/lessons/7", json = lesson(body, texts, kind))
             on("/api/v1/catalog/languages/fr/lessons", json = """[
               {"id": 7, "slug": "na-padaria", "title": "Na padaria", "summary": "", "level": "A1"},
               {"id": 8, "slug": "no-metro", "title": "No metrô", "summary": "", "level": "A1"}]""")
@@ -117,5 +117,35 @@ class LessonFlowTest {
         withContext(Dispatchers.Default) { withTimeout(5_000) { viewModel.state.first { (it as? Loadable.Loaded)?.value?.nextLessonId != null } } }
 
         assertEquals(8, viewModel.flow().nextLessonId)
+    }
+
+    @Test
+    fun aTwoWordPhraseIsNotWorthBuilding() = runTest {
+        val viewModel = open(server(texts = listOf("Bonjour madame", "Merci beaucoup")))
+
+        viewModel.next()
+        viewModel.next()
+
+        assertEquals(Step.Quiz, viewModel.flow().step)
+    }
+
+    @Test
+    fun frenchVocabularySkipsBuildingAndAsksTheGenderOfEachWord() = runTest {
+        val viewModel = open(server(texts = listOf("le pain", "la pomme", "l'eau", "le fromage du coin"), kind = "vocabulary"))
+
+        repeat(4) { viewModel.next() }
+        assertEquals(Step.Gender, viewModel.flow().step)
+        assertEquals(listOf("pain", "pomme", "fromage du coin"), viewModel.flow().gender.items.map { it.word }) // l'eau não mostra o gênero
+
+        viewModel.pickGender(masculine = true) // pain: certo
+        viewModel.pickGender(masculine = false) // segunda escolha na mesma palavra não conta
+        viewModel.nextGender()
+        viewModel.pickGender(masculine = true) // pomme: errado
+        viewModel.nextGender()
+        viewModel.pickGender(masculine = true)
+        viewModel.nextGender()
+
+        assertEquals(2, viewModel.flow().gender.right)
+        assertEquals(Step.Quiz, viewModel.flow().step)
     }
 }

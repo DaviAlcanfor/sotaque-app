@@ -34,11 +34,11 @@ import app.sotaque.core.PlacementResult
 import app.sotaque.core.PlacementTest
 import app.sotaque.core.load
 import app.sotaque.core.rememberVoiceRecorder
-import app.sotaque.designsystem.ButtonKind
 import app.sotaque.designsystem.ErrorScreen
 import app.sotaque.designsystem.ExerciseBar
 import app.sotaque.designsystem.LoadingScreen
 import app.sotaque.designsystem.ProgressTrack
+import app.sotaque.designsystem.RecordButton
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.SqButton
 import app.sotaque.designsystem.TicoSays
@@ -211,12 +211,9 @@ private fun Speaking(state: PlacementState, viewModel: PlacementViewModel) {
         Text("Na anterior entendi: \"$it\"", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
     }
     state.error?.let { Text(it, color = SotaqueColors.Danger) }
-    SqButton(
-        when {
-            state.busy -> "Ouvindo…"
-            recording -> "■ Parar e enviar"
-            else -> "Gravar"
-        },
+    RecordButton(
+        recording = recording,
+        busy = state.busy,
         onClick = {
             if (recording) {
                 recording = false
@@ -225,8 +222,7 @@ private fun Speaking(state: PlacementState, viewModel: PlacementViewModel) {
                 recording = recorder.start()
             }
         },
-        kind = if (recording) ButtonKind.Accent else ButtonKind.Primary,
-        enabled = !state.busy,
+        modifier = Modifier.fillMaxWidth(),
     )
     TextButton(onClick = viewModel::skipSpeaking, enabled = !state.busy) { Text("Pular esta frase", color = SotaqueColors.InkMuted) }
 }

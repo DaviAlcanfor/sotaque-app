@@ -112,6 +112,35 @@ class ScreenshotTest {
         shoot("24-frases-fim", before = { done.finish() }) { LessonFlowScreen(done, parts(server), onClose = {}, onNextLesson = {}) }
     }
 
+    @Test
+    fun frenchSoundLesson() {
+        val server = FakeServer(token = "abc").apply {
+            on(
+                "/api/v1/me/languages/fr/alphabet",
+                json = """{"learned": 0, "total": 18, "groups": [{"slug": "juntas", "title": "Vogais que andam juntas", "about": "Duas ou três letras viram um som só."}],
+                  "lessons": [{"number": 1, "state": "current", "due": 0, "group": "juntas", "glyphs": [
+                    {"symbol": "eau", "name": "eau", "hint_pt": "três letras, um som só: 'ô'", "example_word": "bateau", "example_reading": "batô", "example_meaning": "barco",
+                     "examples": [{"word": "bateau", "reading": "batô", "meaning": "barco", "image": "⛵"}, {"word": "gâteau", "reading": "gatô", "meaning": "bolo", "image": "🎂"},
+                       {"word": "chapeau", "reading": "chapô", "meaning": "chapéu", "image": "🎩"}, {"word": "oiseau", "reading": "uazô", "meaning": "pássaro", "image": "🐦"}]}]}]}""",
+            )
+        }
+        val lesson = app.sotaque.feature.alphabet.AlphabetLessonViewModel(server.api, "fr", 1)
+        shoot("30-sons-frances") { app.sotaque.feature.alphabet.AlphabetLessonScreen(lesson, "fr", onClose = {}, onLoggedOut = {}) }
+    }
+
+    @Test
+    fun profileWithTwoLanguages() {
+        val server = FakeServer(token = "abc").apply {
+            on("/api/v1/me", json = """{"email": "davi@exemplo.com", "first_name": "Davi", "enrollments": [{"language": "fr", "level": "A1"}, {"language": "ar", "level": "A1"}]}""")
+            on("/api/v1/catalog/languages", json = LANGUAGES_JSON)
+        }
+        val profile = app.sotaque.feature.profile.ProfileViewModel(server.api)
+        val actions = app.sotaque.feature.profile.ProfileActions({}, {}, {}, {}, {}, {}, {}, {}, {})
+        shoot("40-perfil", before = { profile.refresh() }) {
+            app.sotaque.feature.profile.ProfileScreen(profile, app.sotaque.core.Route.Profile("fr", "Francês", "Camille", "A1"), actions)
+        }
+    }
+
     private fun parts(server: FakeServer) = LessonParts(
         build = { onClose, onFinished -> BuilderScreen(BuilderViewModel(server.api, 7), onClose, onFinished, "Continuar") },
         quiz = { _, _, _ -> },

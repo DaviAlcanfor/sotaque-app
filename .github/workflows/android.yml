@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write # publicar o APK e os prints numa release por branch
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,3 +27,14 @@ jobs:
         with:
           name: sotaque-screenshots
           path: shared/build/screenshots/*.png
+      # Link fixo do último APK e dos prints de cada branch (Releases do GitHub), fora de PR.
+      - name: Publicar APK e prints na release da branch
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="ci-${GITHUB_REF_NAME//\//-}"
+          (cd shared/build/screenshots && zip -q "$GITHUB_WORKSPACE/screenshots.zip" ./*.png)
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
+            --title "Último build: $GITHUB_REF_NAME" --notes "APK de teste e prints das telas do último build desta branch."
+          gh release upload "$tag" androidApp/build/outputs/apk/debug/*.apk screenshots.zip --clobber

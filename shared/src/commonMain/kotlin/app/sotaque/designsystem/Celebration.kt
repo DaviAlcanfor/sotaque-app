@@ -144,7 +144,7 @@ fun StatTile(value: String, label: String, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(value, style = MaterialTheme.typography.headlineSmall, color = SotaqueColors.Floresta)
+        Text(value, style = MaterialTheme.typography.titleLarge, color = SotaqueColors.Floresta, maxLines = 1, softWrap = false)
         Text(label, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted, textAlign = TextAlign.Center)
     }
 }

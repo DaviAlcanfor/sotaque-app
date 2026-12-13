@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,6 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -51,17 +55,18 @@ import app.sotaque.core.AlphabetTrack
 import app.sotaque.core.Glyph
 import app.sotaque.core.GlyphGroup
 import app.sotaque.core.Loadable
+import app.sotaque.core.LocalEffects
 import app.sotaque.core.Route
 import app.sotaque.core.tabRoute
 import app.sotaque.designsystem.ArabicText
 import app.sotaque.designsystem.ButtonKind
 import app.sotaque.designsystem.CircleArt
 import app.sotaque.designsystem.ErrorScreen
+import app.sotaque.designsystem.FinishScreen
 import app.sotaque.designsystem.LoadingScreen
 import app.sotaque.designsystem.ProgressTrack
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.SpeakButton
-import app.sotaque.designsystem.FinishScreen
 import app.sotaque.designsystem.SqButton
 import app.sotaque.designsystem.Tab
 import app.sotaque.designsystem.TabBar
@@ -69,6 +74,7 @@ import app.sotaque.designsystem.TicoSays
 import app.sotaque.designsystem.arabicFamily
 import app.sotaque.designsystem.languageArt
 import app.sotaque.designsystem.solidEdge
+import app.sotaque.designsystem.tappable
 
 private const val ARABIC = "ar"
 private val OTHER_SCRIPTS = setOf("ar", "zh")
@@ -308,11 +314,15 @@ private fun LessonContent(state: LessonState, code: String, onClose: () -> Unit,
             return@Column
         }
 
-        GlyphCard(glyph, code)
-        if (code == ARABIC) Forms(glyph)
-        if (glyph.exampleWord.isNotBlank()) Example(glyph, code)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            GlyphCard(glyph, code)
+            if (code == ARABIC) Forms(glyph)
+            when {
+                glyph.examples.isNotEmpty() -> Examples(glyph, code)
+                glyph.exampleWord.isNotBlank() -> Example(glyph, code)
+            }
+        }
 
-        Spacer(Modifier.weight(1f))
         state.error?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.Danger) }
         if (code in OTHER_SCRIPTS) SqButton("✍ Praticar o traçado", onClick = { tracing = true }, kind = ButtonKind.Secondary)
         SqButton(nextLabel, onClick = onNext, enabled = !state.saving)
@@ -335,7 +345,7 @@ private fun GlyphCard(glyph: Glyph, code: String) {
         Text(glyph.name, style = MaterialTheme.typography.headlineSmall)
         Text(glyph.hint, style = MaterialTheme.typography.bodyMedium, color = SotaqueColors.InkMuted, textAlign = TextAlign.Center)
         // A voz do aparelho lê a palavra de exemplo (ou a própria letra).
-        SpeakButton(glyph.exampleWord.ifBlank { glyph.symbol }, code, Modifier.padding(top = 6.dp))
+        SpeakButton(glyph.examples.firstOrNull()?.word ?: glyph.exampleWord.ifBlank { glyph.symbol }, code, Modifier.padding(top = 6.dp))
     }
 }
 
@@ -353,6 +363,53 @@ private fun Forms(glyph: Glyph) {
                     ArabicText(form, MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, lineHeight = 44.sp))
                     Text(place, style = MaterialTheme.typography.labelSmall, color = SotaqueColors.InkMuted)
                 }
+            }
+        }
+    }
+}
+
+/** O som em destaque dentro da palavra ("bat**eau**"), sem diferenciar maiúscula. */
+private fun highlighted(word: String, symbol: String) = buildAnnotatedString {
+    val at = word.indexOf(symbol, ignoreCase = true)
+    if (at < 0 || symbol.isBlank()) {
+        append(word)
+    } else {
+        append(word.substring(0, at))
+        withStyle(SpanStyle(color = SotaqueColors.Danger)) { append(word.substring(at, at + symbol.length)) }
+        append(word.substring(at + symbol.length))
+    }
+}
+
+/** Quatro palavras com o som, cada uma com imagem; tocar lê a palavra em voz alta. */
+@Composable
+private fun Examples(glyph: Glyph, code: String) {
+    val effects = LocalEffects.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Palavras com esse som", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+        glyph.examples.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { example ->
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .padding(bottom = 3.dp)
+                            .tappable { effects.speak(example.word, code) }
+                            .solidEdge(SotaqueColors.Line, 18.dp, depth = 3.dp)
+                            .background(SotaqueColors.Surface, RoundedCornerShape(18.dp))
+                            .border(2.dp, SotaqueColors.Line, RoundedCornerShape(18.dp))
+                            .padding(12.dp)
+                            .semantics(mergeDescendants = true) { contentDescription = "${example.word}, ${example.meaning}. Toque para ouvir." },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        if (example.image.isNotBlank()) Text(example.image, fontSize = 34.sp)
+                        val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        if (code == ARABIC) ArabicText(highlighted(example.word, glyph.symbol), style) else Text(highlighted(example.word, glyph.symbol), style = style)
+                        Text(example.reading, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.Folha)
+                        Text(example.meaning, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted, textAlign = TextAlign.Center)
+                    }
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }

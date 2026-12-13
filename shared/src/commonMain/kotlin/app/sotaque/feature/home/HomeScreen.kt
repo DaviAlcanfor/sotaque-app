@@ -7,7 +7,6 @@ import app.sotaque.resources.Res
 import app.sotaque.resources.ic_flame
 import app.sotaque.resources.ic_grammar
 import app.sotaque.resources.ic_school
-import app.sotaque.resources.ic_science
 import app.sotaque.resources.ic_sound
 import app.sotaque.resources.ic_vocab
 import androidx.compose.foundation.background
@@ -21,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -35,8 +35,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -94,6 +99,7 @@ private fun HomeContentView(content: HomeContent, actions: HomeActions) {
     val language = content.language
     val chat = Route.Chat(language.code, language.name, language.tutorName, content.level, withMission = content.mission != null)
     val topics = topics(content)
+    val openSections = remember { mutableStateMapOf<String, Boolean>() }
 
     Column(Modifier.fillMaxSize().background(SotaqueColors.Background)) {
         LazyVerticalGrid(
@@ -119,24 +125,24 @@ private fun HomeContentView(content: HomeContent, actions: HomeActions) {
             }
 
             topics.groupBy { it.section }.forEach { (section, list) ->
+                // Só a primeira seção começa aberta; as outras abrem quando o aluno toca.
+                val open = openSections[section] ?: (section == topics.firstOrNull()?.section)
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        section,
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp),
-                    )
+                    SectionHeader(section, open, onToggle = { openSections[section] = !open })
                 }
-                items(list.size) { i ->
-                    val topic = list[i]
-                    TopicCard(
-                        topic,
-                        // As colunas ficam com 20 dp até a borda, como na referência.
-                        Modifier.padding(start = if (i % 2 == 0) 20.dp else 0.dp, end = if (i % 2 == 1) 20.dp else 0.dp),
-                        onClick = {
-                            topic.lessonId?.let(actions.onOpenLesson)
-                                ?: actions.onPractice(Route.AlphabetTrack(language.code, language.name, language.tutorName))
-                        },
-                    )
+                if (open) {
+                    items(list.size) { i ->
+                        val topic = list[i]
+                        TopicCard(
+                            topic,
+                            // As colunas ficam com 20 dp até a borda, como na referência.
+                            Modifier.padding(start = if (i % 2 == 0) 20.dp else 0.dp, end = if (i % 2 == 1) 20.dp else 0.dp),
+                            onClick = {
+                                topic.lessonId?.let(actions.onOpenLesson)
+                                    ?: actions.onPractice(Route.AlphabetTrack(language.code, language.name, language.tutorName))
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -144,6 +150,23 @@ private fun HomeContentView(content: HomeContent, actions: HomeActions) {
         TabBar(Tab.Conversar, onSelect = { tab ->
             if (tab != Tab.Conversar) actions.onTab(tabRoute(tab, language.code, language.name, language.tutorName, content.level))
         })
+    }
+}
+
+/** Cabeçalho de seção que abre e fecha; o leitor de tela anuncia o estado e que é um botão. */
+@Composable
+private fun SectionHeader(title: String, open: Boolean, onToggle: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(start = 20.dp, end = 20.dp, top = 10.dp)
+            .semantics { stateDescription = if (open) "aberta" else "fechada" }
+            .clickable(role = Role.Button, onClick = onToggle),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+        Text(if (open) "▴" else "▾", style = MaterialTheme.typography.titleMedium, color = SotaqueColors.InkMuted)
     }
 }
 
@@ -206,7 +229,7 @@ private fun HomeHeader(content: HomeContent, onChangeLanguage: () -> Unit, onSta
     }
 }
 
-/** O que se usa todo dia, além da conversa: revisar, o baralho, a biblioteca e o teste. */
+/** O que se usa todo dia, além da conversa: revisar, o baralho e a biblioteca. O teste de nível fica no Perfil. */
 @Composable
 private fun Shortcuts(content: HomeContent, actions: HomeActions) {
     val language = content.language
@@ -216,7 +239,6 @@ private fun Shortcuts(content: HomeContent, actions: HomeActions) {
         if (language.writingSystem == "different_alphabet") {
             add(Triple("Biblioteca", Res.drawable.ic_school, Route.Library(language.code, language.name)))
         }
-        add(Triple("Testar meu nível", Res.drawable.ic_science, Route.Placement(language.code, language.name)))
     }
     FlowRow(
         Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp),

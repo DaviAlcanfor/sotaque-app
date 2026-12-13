@@ -252,6 +252,7 @@ fun App(config: AppConfig) {
                     header,
                     ProfileActions(
                         onChangeLanguage = { navController.navigate(Route.LanguagePicker) },
+                        onPlacement = { navController.navigate(Route.Placement(header.languageCode, header.languageName)) },
                         onReminders = { navController.navigate(Route.Reminders) },
                         onAboutYou = { navController.navigate(Route.AboutYou(header.languageCode, fromProfile = true)) },
                         onConnectChat = { navController.navigate(Route.ConnectChat) },

@@ -39,6 +39,7 @@ import app.sotaque.designsystem.solidEdge
 /** O que fica em "Perfil": a conta, o idioma (trocar), os lembretes e sair. */
 data class ProfileActions(
     val onChangeLanguage: () -> Unit,
+    val onPlacement: () -> Unit,
     val onReminders: () -> Unit,
     val onAboutYou: () -> Unit,
     val onConnectChat: () -> Unit,
@@ -94,6 +95,7 @@ private fun ProfileContent(me: Me, header: Route.Profile, actions: ProfileAction
                 languageArt(header.languageCode)?.let { CircleArt(it.tutor, 36.dp) }
             }
             Option("Trocar de idioma ou nível", actions.onChangeLanguage)
+            Option("Testar meu nível", actions.onPlacement, caption = "Leitura, escrita, vocabulário e pronúncia")
         }
 
         Card {

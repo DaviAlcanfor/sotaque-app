@@ -8,8 +8,19 @@ import app.sotaque.core.Effects
 import app.sotaque.core.Sfx
 import java.util.Locale
 
+private const val SETTINGS = "sotaque_settings"
+private const val MUTED = "effects_muted"
+
 /** Efeitos pelo SoundPool (arquivos em `res/raw`) e leitura em voz alta pela voz do aparelho. */
 class AndroidEffects(context: Context) : Effects {
+
+    private val settings = context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE)
+
+    override var muted: Boolean = settings.getBoolean(MUTED, false)
+        set(value) {
+            field = value
+            settings.edit().putBoolean(MUTED, value).apply()
+        }
 
     private val pool = SoundPool.Builder()
         .setMaxStreams(3)
@@ -33,6 +44,7 @@ class AndroidEffects(context: Context) : Effects {
     private val voice = TextToSpeech(context) { status -> ready = status == TextToSpeech.SUCCESS }
 
     override fun play(sound: Sfx) {
+        if (muted) return
         sounds[sound]?.let { pool.play(it, 0.6f, 0.6f, 1, 0, 1f) }
     }
 

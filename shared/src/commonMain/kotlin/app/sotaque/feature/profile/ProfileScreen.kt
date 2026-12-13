@@ -9,18 +9,27 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.sotaque.core.LocalEffects
 import app.sotaque.core.Loadable
 import app.sotaque.core.Me
 import app.sotaque.core.Route
@@ -102,6 +111,7 @@ private fun ProfileContent(me: Me, header: Route.Profile, actions: ProfileAction
             val interests = InterestGroups.flatMap { it.interests }.filter { it.value in me.interests }.joinToString { it.label }
             Option("Nome e interesses", actions.onAboutYou, caption = interests.ifBlank { "Nenhum interesse escolhido" })
             Option("Lembretes", actions.onReminders, caption = "Horários e avisos")
+            SoundToggle()
             Option(
                 "Conectar WhatsApp",
                 actions.onConnectChat,
@@ -127,6 +137,37 @@ private fun Card(content: @Composable () -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) { content() }
+}
+
+/** Liga ou silencia os efeitos. O botão "Ouvir" continua lendo em voz alta, e o texto diz isso. */
+@Composable
+private fun SoundToggle() {
+    val effects = LocalEffects.current
+    var on by remember { mutableStateOf(!effects.muted) }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = on, role = Role.Switch) { checked ->
+                on = checked
+                effects.muted = !checked
+            },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Sons do app", style = MaterialTheme.typography.labelLarge)
+            Text(
+                "Toques, acertos e erros. O botão Ouvir continua lendo em voz alta.",
+                style = MaterialTheme.typography.labelMedium,
+                color = SotaqueColors.InkMuted,
+            )
+        }
+        Switch(
+            on,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(checkedTrackColor = SotaqueColors.Folha, checkedThumbColor = SotaqueColors.Surface),
+        )
+    }
 }
 
 @Composable

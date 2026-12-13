@@ -7,6 +7,14 @@ enum class Sfx { Tap, Flip, Correct, Wrong, Complete }
 
 /** O que o aparelho sabe fazer de som: os efeitos e a voz que lê o idioma estudado. */
 interface Effects {
+    /**
+     * Silencia os efeitos (toque, acerto, erro, virar carta). Cada plataforma guarda a escolha.
+     * Não vale para [speak]: o botão "Ouvir" é um pedido do aluno e continua lendo em voz alta.
+     */
+    var muted: Boolean
+        get() = false
+        set(_) {}
+
     fun play(sound: Sfx) {}
 
     /** Lê [text] em voz alta no idioma [languageCode]. */

@@ -284,3 +284,29 @@ data class Caption(val text: String)
 
 @Serializable
 data class CaptionTranslation(@SerialName("text_pt") val textPt: String)
+
+
+/** Lição de vocabulário do tópico "Interesses"; [forYou] quando bate com o que o aluno marcou. */
+@Serializable
+data class InterestLesson(
+    val id: Int,
+    val slug: String,
+    val title: String,
+    val summary: String,
+    val level: String,
+    @SerialName("for_you") val forYou: Boolean = false,
+)
+
+/** Criador, música, série ou filme para ouvir o idioma fora do app. [url] é uma busca pronta. */
+@Serializable
+data class Recommendation(
+    val kind: String, // creator | music | series | movie
+    val title: String,
+    val by: String = "",
+    @SerialName("about_pt") val about: String = "",
+    val url: String,
+    @SerialName("for_you") val forYou: Boolean = false,
+)
+
+@Serializable
+data class Discover(val lessons: List<InterestLesson>, val picks: List<Recommendation>)

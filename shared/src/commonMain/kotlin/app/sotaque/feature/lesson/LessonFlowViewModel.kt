@@ -150,7 +150,8 @@ class LessonFlowViewModel(private val api: CoreApi, private val lessonId: Int) :
             val lessons = load { api.lessons(flow.lesson.language.code) }
             if (lessons is Loadable.Loaded) {
                 val ids = lessons.value.map { it.id }
-                val following = ids.getOrNull(ids.indexOf(lessonId) + 1)
+                // Lição fora da trilha (as de interesse): não há "próxima".
+                val following = ids.indexOf(lessonId).takeIf { it >= 0 }?.let { ids.getOrNull(it + 1) }
                 move { it.copy(nextLessonId = following) }
             }
         }

@@ -15,6 +15,9 @@ import app.sotaque.feature.builder.BuilderScreen
 import app.sotaque.feature.builder.BuilderViewModel
 import app.sotaque.feature.deck.DeckScreen
 import app.sotaque.feature.deck.DeckViewModel
+import app.sotaque.feature.discover.DiscoverActions
+import app.sotaque.feature.discover.DiscoverScreen
+import app.sotaque.feature.discover.DiscoverViewModel
 import app.sotaque.feature.converse.ConverseActions
 import app.sotaque.feature.converse.ConverseScreen
 import app.sotaque.feature.converse.ConverseViewModel
@@ -165,6 +168,19 @@ fun App(config: AppConfig) {
                     ),
                     onClose = navController::popBackStack,
                     onNextLesson = { next -> navController.navigate(Route.LessonDetail(next)) { popUpTo<Route.LessonDetail> { inclusive = true } } },
+                )
+            }
+            composable<Route.Discover> { entry ->
+                val route = entry.toRoute<Route.Discover>()
+                DiscoverScreen(
+                    viewModel { DiscoverViewModel(api, route.languageCode) },
+                    route.languageName,
+                    DiscoverActions(
+                        onBack = navController::popBackStack,
+                        onOpenLesson = { navController.navigate(Route.LessonDetail(it)) },
+                        onEditInterests = { navController.navigate(Route.AboutYou(route.languageCode, fromProfile = true)) },
+                        onLoggedOut = { navController.replaceAll(Route.Login) },
+                    ),
                 )
             }
             composable<Route.Builder> { entry ->

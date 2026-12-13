@@ -159,6 +159,10 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
     suspend fun lessonProgress(languageCode: String): List<LessonProgress> =
         http.get("api/v1/me/languages/$languageCode/lesson-progress") { withSession() }.bodyOrThrow()
 
+    /** Vocabulário e recomendações pelos interesses do aluno, o que bate primeiro. */
+    suspend fun discover(languageCode: String): Discover =
+        http.get("api/v1/me/languages/$languageCode/discover") { withSession() }.bodyOrThrow()
+
     suspend fun lesson(id: Int): Lesson = http.get("api/v1/catalog/lessons/$id").bodyOrThrow()
 
     /** Guarda a expressão para revisar; guardar de novo devolve o mesmo cartão. */

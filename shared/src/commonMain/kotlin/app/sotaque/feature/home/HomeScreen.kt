@@ -4,6 +4,7 @@ import app.sotaque.designsystem.StreakPill
 import app.sotaque.designsystem.tappable
 import app.sotaque.resources.Res
 import app.sotaque.resources.ic_grammar
+import app.sotaque.resources.ic_games
 import app.sotaque.resources.ic_vocab
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -127,7 +128,8 @@ private fun HomeContentView(content: HomeContent, actions: HomeActions) {
             next?.let { topic ->
                 item { ContinueCard(topic, content.lessons.any { content.progress[it.id]?.saved?.let { saved -> saved > 0 } == true }) { actions.onOpenLesson(topic.lessonId) } }
             }
-            item { CardsShortcut { actions.onPractice(Route.Deck(language.code, language.name)) } }
+            item { Shortcut(Res.drawable.ic_games, "Do que você curte", "Palavras, criadores, músicas e séries") { actions.onPractice(Route.Discover(language.code, language.name)) } }
+            item { Shortcut(Res.drawable.ic_vocab, "Meus cartões") { actions.onPractice(Route.Deck(language.code, language.name)) } }
 
             sections.forEach { (section, list) ->
                 // Só a primeira seção começa aberta; as outras abrem quando o aluno toca.
@@ -229,7 +231,7 @@ private fun ContinueCard(topic: Topic, started: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CardsShortcut(onClick: () -> Unit) {
+private fun Shortcut(icon: DrawableResource, title: String, subtitle: String? = null, onClick: () -> Unit) {
     Row(
         Modifier
             .padding(start = 20.dp, end = 20.dp, top = 10.dp)
@@ -243,8 +245,11 @@ private fun CardsShortcut(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PixelImage(Res.drawable.ic_vocab, 28.dp)
-        Text("Meus cartões", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+        PixelImage(icon, 28.dp)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.labelLarge)
+            subtitle?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted) }
+        }
         Text("›", style = MaterialTheme.typography.titleMedium, color = SotaqueColors.InkMuted)
     }
 }

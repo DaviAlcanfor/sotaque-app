@@ -224,7 +224,10 @@ internal fun topics(content: HomeContent): List<Topic> = buildList {
             ),
         )
     }
-    content.lessons.forEach { add(Topic(it.title, it.level, it.id, lessonIcon(it.slug), glyphs = null)) }
+    content.lessons.forEach { lesson ->
+        val saved = content.progress[lesson.id]?.let { " · ${it.saved} de ${it.total} salvas" }.orEmpty()
+        add(Topic(lesson.title, lesson.level + saved, lesson.id, lessonIcon(lesson.slug), glyphs = null))
+    }
 }
 
 @Composable

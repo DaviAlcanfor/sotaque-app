@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.sotaque.core.CoreApi
 import app.sotaque.core.Language
+import app.sotaque.core.LessonProgress
 import app.sotaque.core.LessonSummary
 import app.sotaque.core.Mission
 import app.sotaque.core.Loadable
@@ -22,6 +23,7 @@ data class HomeContent(
     val firstName: String = "",
     val streakDays: Int = 0,
     val mission: Mission? = null,
+    val progress: Map<Int, LessonProgress> = emptyMap(), // por id da lição
 )
 
 class HomeViewModel(private val api: CoreApi, private val languageCode: String) : ViewModel() {
@@ -37,6 +39,7 @@ class HomeViewModel(private val api: CoreApi, private val languageCode: String) 
         _state.value = Loadable.Loading
         viewModelScope.launch {
             _state.value = load { fetchContent() }
+            loadLessonProgress()
             // A missão vem depois: criar a do dia leva alguns segundos e, sem ela, a Home
             // convida para a conversa.
             loadMission()
@@ -45,7 +48,19 @@ class HomeViewModel(private val api: CoreApi, private val languageCode: String) 
 
     /** Ao voltar para a Home (da conversa, por exemplo): a missão pode ter sido concluída. */
     fun onResume() {
-        if (_state.value is Loadable.Loaded) viewModelScope.launch { loadMission() }
+        if (_state.value is Loadable.Loaded) viewModelScope.launch {
+            loadLessonProgress() // pode ter salvado uma expressão na lição
+            loadMission()
+        }
+    }
+
+    /** Enfeite dos tópicos: se falhar, a Home segue sem a contagem. */
+    private suspend fun loadLessonProgress() {
+        val progress = load { api.lessonProgress(languageCode) }
+        val home = _state.value
+        if (progress is Loadable.Loaded && home is Loadable.Loaded) {
+            _state.value = Loadable.Loaded(home.value.copy(progress = progress.value.associateBy { it.lessonId }))
+        }
     }
 
     private suspend fun loadMission() {

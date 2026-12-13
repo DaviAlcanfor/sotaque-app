@@ -66,3 +66,8 @@ kotlin {
 compose.resources {
     packageOfResClass = "app.sotaque.resources"
 }
+
+// Os PNGs do ScreenshotTest são saída do jvmTest: com o build cache, voltam junto quando o teste vem do cache.
+tasks.named<Test>("jvmTest") {
+    outputs.dir(layout.buildDirectory.dir("screenshots"))
+}

@@ -172,14 +172,6 @@ fun App(config: AppConfig) {
                     onDone = { navController.replaceAll(Route.Home(route.languageCode)) },
                 )
             }
-            composable<Route.ReviewAll> {
-                ReviewScreen(
-                    viewModel { ReviewViewModel(api, null) },
-                    onClose = navController::popBackStack,
-                    onQuiz = null,
-                    onLoggedOut = { navController.replaceAll(Route.Login) },
-                )
-            }
             composable<Route.Chat> { entry ->
                 val header = entry.toRoute<Route.Chat>()
                 ChatScreen(
@@ -204,7 +196,7 @@ fun App(config: AppConfig) {
                 ReviewScreen(
                     viewModel { ReviewViewModel(api, code) },
                     onClose = navController::popBackStack,
-                    onQuiz = { navController.navigate(Route.Quiz(code)) { popUpTo<Route.Review> { inclusive = true } } },
+                    onQuiz = { language -> navController.navigate(Route.Quiz(language)) { popUpTo<Route.Review> { inclusive = true } } },
                     onLoggedOut = { navController.replaceAll(Route.Login) },
                 )
             }

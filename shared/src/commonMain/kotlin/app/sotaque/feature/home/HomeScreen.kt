@@ -211,7 +211,7 @@ private fun HomeHeader(content: HomeContent, onChangeLanguage: () -> Unit, onSta
 private fun Shortcuts(content: HomeContent, actions: HomeActions) {
     val language = content.language
     val shortcuts = buildList {
-        add(Triple("Revisão geral", Res.drawable.ic_flame, Route.ReviewAll as Route))
+        add(Triple("Revisão geral", Res.drawable.ic_flame, Route.Review() as Route))
         add(Triple("Meus cartões", Res.drawable.ic_vocab, Route.Deck(language.code, language.name)))
         if (language.writingSystem == "different_alphabet") {
             add(Triple("Biblioteca", Res.drawable.ic_school, Route.Library(language.code, language.name)))

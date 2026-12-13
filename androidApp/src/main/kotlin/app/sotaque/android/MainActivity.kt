@@ -28,6 +28,9 @@ private class PreferencesSessionStore(context: Context) : SessionStore {
         set(value) = prefs.edit { putString(SESSION_KEY, value) }
 }
 
+// getToken() está obsoleto desde o firebase-messaging 25.1; o substituto (register() + ID de instalação)
+// muda o que o core-api guarda para enviar notificação. Troca junto com o core-api, testada num aparelho.
+@Suppress("DEPRECATION")
 private suspend fun pushToken(): String? = suspendCoroutine { continuation ->
     FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
         continuation.resume(if (task.isSuccessful) task.result else null)

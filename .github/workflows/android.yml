@@ -39,9 +39,11 @@ jobs:
             --title "Último build: $GITHUB_REF_NAME" --notes "APK de teste e prints das telas do último build desta branch."
           gh release upload "$tag" androidApp/build/outputs/apk/debug/*.apk screenshots.zip --clobber
       # Só na main: manda o APK para o Firebase App Distribution, que avisa no celular de quem está no grupo.
-      # Sem o secret FIREBASE_SERVICE_ACCOUNT, o passo é pulado.
+      # Sem o secret FIREBASE_SERVICE_ACCOUNT, o passo é pulado. Se o Firebase recusar, o build continua verde:
+      # o APK já está na release ci-main.
       - name: Enviar o APK para o Firebase App Distribution
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           FIREBASE_APP_ID: "1:836570043458:android:5bb9e3d5fcf199863fc9db"

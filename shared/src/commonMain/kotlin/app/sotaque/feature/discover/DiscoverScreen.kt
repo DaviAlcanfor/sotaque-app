@@ -109,7 +109,7 @@ private fun DiscoverContentView(content: DiscoverContent, languageName: String, 
             content.others.forEach { lesson -> LessonCard(lesson, content.progress[lesson.id]) { actions.onOpenLesson(lesson.id) } }
         }
 
-        SectionTitle("Para ouvir $languageName de verdade")
+        SectionTitle("Para ouvir ${languageName.lowercase()} de verdade")
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PickKind.entries.forEach { kind -> KindChip(kind, kind == content.kind) { onKind(kind) } }
         }

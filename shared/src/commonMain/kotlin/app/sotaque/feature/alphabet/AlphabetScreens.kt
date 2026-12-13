@@ -64,6 +64,7 @@ import app.sotaque.designsystem.CircleArt
 import app.sotaque.designsystem.ErrorScreen
 import app.sotaque.designsystem.FinishScreen
 import app.sotaque.designsystem.LoadingScreen
+import app.sotaque.designsystem.PixelEmoji
 import app.sotaque.designsystem.ProgressTrack
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.SpeakButton
@@ -402,7 +403,7 @@ internal fun GlyphExamples(glyph: Glyph, code: String) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        if (example.image.isNotBlank()) Text(example.image, fontSize = 34.sp)
+                        if (example.image.isNotBlank()) PixelEmoji(example.image, 48.dp)
                         val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         if (code == ARABIC) ArabicText(highlighted(example.word, glyph.symbol), style) else Text(highlighted(example.word, glyph.symbol), style = style)
                         Text(example.reading, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.Folha)

@@ -65,6 +65,7 @@ import app.sotaque.designsystem.ExerciseBar
 import app.sotaque.designsystem.FinishScreen
 import app.sotaque.designsystem.GrammarBlocks
 import app.sotaque.designsystem.LoadingScreen
+import app.sotaque.designsystem.PixelEmoji
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.SpeakButton
 import app.sotaque.designsystem.SqButton
@@ -308,7 +309,7 @@ private fun WordImage(image: String) {
         Modifier.size(132.dp).background(SotaqueColors.MostardaSoft, CircleShape).clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
-        Text(image, fontSize = 64.sp)
+        PixelEmoji(image, 96.dp)
     }
 }
 
@@ -329,7 +330,7 @@ private fun LearnedList(expressions: List<Expression>, language: Language) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(expression.image.ifBlank { "💬" }, fontSize = 24.sp, modifier = Modifier.clearAndSetSemantics {})
+                PixelEmoji(expression.image.ifBlank { "💬" }, 40.dp)
                 Column(Modifier.weight(1f)) {
                     TargetText(expression.text, language, small = true)
                     Text(expression.translation, style = MaterialTheme.typography.bodyMedium, color = SotaqueColors.InkMuted)

@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
 
-        val config = AppConfig(BuildConfig.API_BASE_URL, PreferencesSessionStore(applicationContext), ::pushToken)
+        val config = AppConfig(BuildConfig.API_BASE_URL, PreferencesSessionStore(applicationContext), ::pushToken, googleSignIn())
         setContent { App(config) }
     }
 }

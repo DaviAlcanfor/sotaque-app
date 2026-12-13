@@ -13,6 +13,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.sotaque.core.CoreApi
+import app.sotaque.core.GoogleCredential
 import app.sotaque.core.Route
 import app.sotaque.core.SessionStore
 import app.sotaque.core.sotaqueHttpClient
@@ -59,6 +60,8 @@ class AppConfig(
     val sessionStore: SessionStore,
     /** Token de push do aparelho; `null` onde não há push (iPhone, por enquanto). */
     val pushToken: suspend () -> String? = { null },
+    /** Login com Google; `null` esconde o botão (sem client ID, ou no iPhone). */
+    val googleSignIn: (suspend () -> GoogleCredential?)? = null,
 )
 
 @Composable
@@ -86,7 +89,11 @@ fun App(config: AppConfig) {
                 StartScreen(viewModel { StartViewModel(api) }, onResolved = navController::replaceAll)
             }
             composable<Route.Login> {
-                LoginScreen(viewModel { AuthViewModel(api) }, onAuthenticated = navController::replaceAll)
+                LoginScreen(
+                    viewModel { AuthViewModel(api) },
+                    onAuthenticated = navController::replaceAll,
+                    googleSignIn = config.googleSignIn,
+                )
             }
             composable<Route.LanguagePicker> {
                 LanguagePickerScreen(viewModel { LanguagePickerViewModel(api) }, onEnrolled = navController::replaceAll)

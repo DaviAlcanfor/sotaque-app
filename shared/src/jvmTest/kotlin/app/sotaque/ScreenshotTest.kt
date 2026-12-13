@@ -1,9 +1,12 @@
 package app.sotaque
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -138,6 +141,17 @@ class ScreenshotTest {
         val actions = app.sotaque.feature.profile.ProfileActions({}, {}, {}, {}, {}, {}, {}, {}, {})
         shoot("40-perfil", before = { profile.refresh() }) {
             app.sotaque.feature.profile.ProfileScreen(profile, app.sotaque.core.Route.Profile("fr", "Francês", "Camille", "A1"), actions)
+        }
+    }
+
+    @Test
+    fun recordButton() = shoot("50-gravar") {
+        androidx.compose.foundation.layout.Column(
+            Modifier.fillMaxSize(),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly,
+        ) {
+            app.sotaque.designsystem.RecordButton(recording = false, busy = false, onClick = {}, modifier = Modifier.fillMaxWidth())
+            app.sotaque.designsystem.RecordButton(recording = true, busy = false, onClick = {}, modifier = Modifier.fillMaxWidth())
         }
     }
 

@@ -84,9 +84,9 @@ class HomeFlowTest {
 
     @Test
     fun theTopicFromTheCoreApiDecidesTheSectionAndTheOrder() = runTest {
-        val server = server("zh")
+        val server = server("fr")
         server.on(
-            "/api/v1/catalog/languages/zh/lessons",
+            "/api/v1/catalog/languages/fr/lessons",
             json = """[
               {"id": 1, "slug": "vocab-comida", "title": "Comida", "summary": "", "level": "A1", "kind": "vocabulary", "topic": "vocabulario"},
               {"id": 2, "slug": "apresentacoes", "title": "Apresentações", "summary": "", "level": "A1", "kind": "phrases", "topic": "dia-a-dia"},
@@ -94,7 +94,7 @@ class HomeFlowTest {
             ]""",
         )
 
-        val home = loadFrom(server, "zh")
+        val home = loadFrom(server, "fr")
 
         assertEquals(listOf("Dia a dia", "Situações", "Vocabulário"), topics(home).map { it.section })
         assertEquals(listOf("Apresentações", "No mercado chinês", "Comida"), topics(home).map { it.title })

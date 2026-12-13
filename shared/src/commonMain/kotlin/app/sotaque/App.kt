@@ -18,7 +18,9 @@ import app.sotaque.feature.deck.DeckViewModel
 import app.sotaque.feature.converse.ConverseActions
 import app.sotaque.feature.converse.ConverseScreen
 import app.sotaque.feature.converse.ConverseViewModel
-import app.sotaque.feature.lesson.LessonActions
+import app.sotaque.feature.lesson.LessonFlowScreen
+import app.sotaque.feature.lesson.LessonFlowViewModel
+import app.sotaque.feature.lesson.LessonParts
 import app.sotaque.feature.library.LibraryScreen
 import app.sotaque.feature.library.LibraryViewModel
 import app.sotaque.feature.placement.PlacementScreen
@@ -55,8 +57,6 @@ import app.sotaque.feature.home.HomeScreen
 import app.sotaque.feature.home.HomeViewModel
 import app.sotaque.feature.languages.LanguagePickerScreen
 import app.sotaque.feature.languages.LanguagePickerViewModel
-import app.sotaque.feature.lesson.LessonScreen
-import app.sotaque.feature.lesson.LessonViewModel
 import app.sotaque.feature.live.LiveViewModel
 import app.sotaque.feature.live.VoiceScreen
 import app.sotaque.feature.practice.RemindersScreen
@@ -148,13 +148,22 @@ fun App(config: AppConfig) {
             }
             composable<Route.LessonDetail> { entry ->
                 val id = entry.toRoute<Route.LessonDetail>().lessonId
-                LessonScreen(
-                    viewModel { LessonViewModel(api, id) },
-                    LessonActions(
-                        onBack = navController::popBackStack,
-                        onQuiz = { code, expression -> navController.navigate(Route.Quiz(code, id, expression)) },
-                        onBuild = { navController.navigate(Route.Builder(id)) },
+                LessonFlowScreen(
+                    viewModel { LessonFlowViewModel(api, id) },
+                    LessonParts(
+                        build = { close, finished -> BuilderScreen(viewModel { BuilderViewModel(api, id) }, close, finished, "Continuar") },
+                        quiz = { code, close, finished ->
+                            QuizScreen(
+                                viewModel { QuizViewModel(api, code, id, null) },
+                                close,
+                                onLoggedOut = { navController.replaceAll(Route.Login) },
+                                onFinished = finished,
+                                finishLabel = "Concluir",
+                            )
+                        },
                     ),
+                    onClose = navController::popBackStack,
+                    onNextLesson = { next -> navController.navigate(Route.LessonDetail(next)) { popUpTo<Route.LessonDetail> { inclusive = true } } },
                 )
             }
             composable<Route.Builder> { entry ->
@@ -167,7 +176,13 @@ fun App(config: AppConfig) {
             }
             composable<Route.Library> { entry ->
                 val route = entry.toRoute<Route.Library>()
-                LibraryScreen(viewModel { LibraryViewModel(api, route.languageCode) }, route.languageCode, route.languageName, onBack = navController::popBackStack)
+                LibraryScreen(
+                    viewModel { LibraryViewModel(api, route.languageCode) },
+                    route.languageCode,
+                    route.languageName,
+                    onBack = navController::popBackStack,
+                    onStudy = { number -> navController.navigate(Route.AlphabetLesson(route.languageCode, number)) },
+                )
             }
             composable<Route.Placement> { entry ->
                 val route = entry.toRoute<Route.Placement>()

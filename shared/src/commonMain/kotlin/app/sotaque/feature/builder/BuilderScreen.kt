@@ -128,18 +128,18 @@ class BuilderViewModel(private val api: CoreApi, private val lessonId: Int, priv
 }
 
 @Composable
-fun BuilderScreen(viewModel: BuilderViewModel, onClose: () -> Unit) {
+fun BuilderScreen(viewModel: BuilderViewModel, onClose: () -> Unit, onFinished: (() -> Unit)? = null, finishLabel: String = "Voltar") {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     when (val content = state) {
         Loadable.Loading -> LoadingScreen()
         is Loadable.Failed -> ErrorScreen(content.message, viewModel::refresh)
-        is Loadable.Loaded -> BuilderContent(content.value, viewModel, onClose)
+        is Loadable.Loaded -> BuilderContent(content.value, viewModel, onClose, onFinished ?: onClose, finishLabel)
     }
 }
 
 @Composable
-private fun BuilderContent(round: BuildRound, viewModel: BuilderViewModel, onClose: () -> Unit) {
+private fun BuilderContent(round: BuildRound, viewModel: BuilderViewModel, onClose: () -> Unit, onFinished: () -> Unit, finishLabel: String) {
     val effects = LocalEffects.current
     val sentence = round.current
     Column(
@@ -152,7 +152,7 @@ private fun BuilderContent(round: BuildRound, viewModel: BuilderViewModel, onClo
 
         if (sentence == null) {
             TicoSays("Pronto! ${round.correct} de $total frases montadas certinho.")
-            SqButton("Voltar", onClose)
+            SqButton(finishLabel, onFinished)
             return@Column
         }
 

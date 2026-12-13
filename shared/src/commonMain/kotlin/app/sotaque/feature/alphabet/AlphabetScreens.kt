@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +61,7 @@ import app.sotaque.designsystem.LoadingScreen
 import app.sotaque.designsystem.ProgressTrack
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.SpeakButton
+import app.sotaque.designsystem.FinishScreen
 import app.sotaque.designsystem.SqButton
 import app.sotaque.designsystem.Tab
 import app.sotaque.designsystem.TabBar
@@ -251,6 +253,8 @@ private fun TrackRow(lesson: AlphabetLesson, code: String, onOpen: () -> Unit) {
 @Composable
 fun AlphabetLessonScreen(viewModel: AlphabetLessonViewModel, languageCode: String, onClose: () -> Unit, onLoggedOut: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Concluir a lição guarda as letras no core-api; a tela de fim conta o que entrou na revisão.
+    var finished by rememberSaveable { mutableStateOf(false) }
 
     when (val content = state) {
         Loadable.Loading -> LoadingScreen()
@@ -259,7 +263,18 @@ fun AlphabetLessonScreen(viewModel: AlphabetLessonViewModel, languageCode: Strin
         } else {
             ErrorScreen(content.message, viewModel::refresh)
         }
-        is Loadable.Loaded -> LessonContent(content.value, languageCode, onClose, onNext = { viewModel.next(onDone = onClose) })
+        is Loadable.Loaded -> if (finished) {
+            val count = content.value.lesson.glyphs.size
+            val unit = when (languageCode) { "ar" -> "letras" ; "zh" -> "caracteres" ; else -> "sons" }
+            FinishScreen(
+                title = "Lição ${content.value.lesson.number} concluída!",
+                message = "$count $unit entraram na sua revisão e voltam amanhã. Cada vez que você revisa, elas ficam mais fáceis.",
+                primaryLabel = "Voltar à trilha",
+                onPrimary = onClose,
+            )
+        } else {
+            LessonContent(content.value, languageCode, onClose, onNext = { viewModel.next(onDone = { finished = true }) })
+        }
     }
 }
 

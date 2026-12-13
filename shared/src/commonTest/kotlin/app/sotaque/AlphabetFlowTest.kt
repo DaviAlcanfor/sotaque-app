@@ -81,4 +81,38 @@ class AlphabetFlowTest {
         assertEquals(listOf("sozinha", "fim"), arabicForms("د", joinsNext = false).map { it.second })
         assertTrue(arabicForms("د", joinsNext = false).none { it.second == "meio" })
     }
+
+    @Test
+    fun chineseComesInTopicsWithTheirOwnExplanation() = runTest {
+        val server = FakeServer(token = "abc").apply {
+            on(
+                "/api/v1/me/languages/zh/alphabet",
+                json = """{"learned": 0, "total": 5, "groups": [
+                  {"slug": "numeros", "title": "Números", "about": "Contar de 1 a 100."},
+                  {"slug": "comida", "title": "Comida", "about": "No mercado."}],
+                 "lessons": [
+                  {"number": 1, "state": "current", "due": 0, "group": "numeros", "glyphs": [${glyph("一")}, ${glyph("二")}, ${glyph("三")}]},
+                  {"number": 2, "state": "locked", "due": 0, "group": "comida", "glyphs": [${glyph("米")}, ${glyph("肉")}]}]}""",
+            )
+        }
+        val viewModel = AlphabetTrackViewModel(server.api, "zh")
+
+        viewModel.refresh()
+        val track = (withContext(Dispatchers.Default) { withTimeout(5_000) { viewModel.state.first { it is Loadable.Loaded } } } as Loadable.Loaded).value
+
+        assertEquals(listOf("Números", "Comida"), track.groups.map { it.title })
+        assertEquals(listOf("numeros", "comida"), track.lessons.map { it.group })
+    }
+
+    @Test
+    fun anOldCoreApiWithoutTopicsStillGivesAPlainTrack() = runTest {
+        val server = FakeServer(token = "abc").apply { on(TRACK_PATH, json = TRACK) }
+        val viewModel = AlphabetTrackViewModel(server.api, "ar")
+
+        viewModel.refresh()
+        val track = (withContext(Dispatchers.Default) { withTimeout(5_000) { viewModel.state.first { it is Loadable.Loaded } } } as Loadable.Loaded).value
+
+        assertTrue(track.groups.isEmpty())
+        assertEquals(listOf("", ""), track.lessons.map { it.group })
+    }
 }

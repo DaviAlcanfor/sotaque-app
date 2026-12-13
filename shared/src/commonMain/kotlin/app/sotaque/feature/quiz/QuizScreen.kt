@@ -50,7 +50,7 @@ import app.sotaque.designsystem.solidEdge
 
 /** Quiz com os cartões do aluno: escolhe, vê na hora se acertou, e o cartão anda nas caixas. */
 @Composable
-fun QuizScreen(viewModel: QuizViewModel, onClose: () -> Unit, onLoggedOut: () -> Unit) {
+fun QuizScreen(viewModel: QuizViewModel, onClose: () -> Unit, onLoggedOut: () -> Unit, onFinished: (() -> Unit)? = null, finishLabel: String = "Voltar") {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     when (val content = state) {
@@ -60,12 +60,12 @@ fun QuizScreen(viewModel: QuizViewModel, onClose: () -> Unit, onLoggedOut: () ->
         } else {
             ErrorScreen(content.message, viewModel::refresh)
         }
-        is Loadable.Loaded -> QuizContent(content.value, viewModel, onClose)
+        is Loadable.Loaded -> QuizContent(content.value, viewModel, onClose, onFinished ?: onClose, finishLabel)
     }
 }
 
 @Composable
-private fun QuizContent(round: QuizRound, viewModel: QuizViewModel, onClose: () -> Unit) {
+private fun QuizContent(round: QuizRound, viewModel: QuizViewModel, onClose: () -> Unit, onFinished: () -> Unit, finishLabel: String) {
     val total = round.questions.size
     val question = round.current
     val answered = question != null && round.picked != null
@@ -85,7 +85,7 @@ private fun QuizContent(round: QuizRound, viewModel: QuizViewModel, onClose: () 
                         else -> "Pronto! ${round.correct} de $total certas. Os cartões já foram atualizados na revisão."
                     },
                 )
-                SqButton("Voltar", onClose, kind = ButtonKind.Secondary)
+                SqButton(finishLabel, onFinished, kind = if (finishLabel == "Voltar") ButtonKind.Secondary else ButtonKind.Primary)
                 return@Column
             }
             Question(question, round.picked, viewModel::pick)

@@ -62,6 +62,16 @@ private data class ReviewAnswer(val result: String)
 @Serializable
 private data class ChatText(val text: String)
 
+/** O que o login do Google entrega no aparelho; quem confere o token é o core-api. */
+@Serializable
+data class GoogleCredential(
+    @SerialName("client_id") val clientId: String,
+    @SerialName("id_token") val idToken: String,
+)
+
+@Serializable
+private data class ProviderLogin(val provider: String, val process: String, val token: GoogleCredential)
+
 @Serializable
 private data class Device(val token: String)
 
@@ -94,6 +104,15 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
             setBody(Device(token))
         }
         if (response.status.isSuccess()) deviceToken = token
+    }
+
+    suspend fun logInWithGoogle(credential: GoogleCredential) {
+        val response = http.post("$AUTH_PATH/provider/token") {
+            contentType(ContentType.Application.Json)
+            setBody(ProviderLogin("google", "login", credential))
+        }
+
+        session.token = response.bodyOrThrow<AuthResponse>().meta.sessionToken
     }
 
     suspend fun logOut() {

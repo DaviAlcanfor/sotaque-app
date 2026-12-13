@@ -27,7 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.sotaque.core.GoogleCredential
 import app.sotaque.core.Route
+import app.sotaque.designsystem.ButtonKind
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.SqButton
 import app.sotaque.designsystem.TicoSays
@@ -36,7 +38,11 @@ import app.sotaque.resources.logo_reverse
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
-fun LoginScreen(viewModel: AuthViewModel, onAuthenticated: (Route) -> Unit) {
+fun LoginScreen(
+    viewModel: AuthViewModel,
+    onAuthenticated: (Route) -> Unit,
+    googleSignIn: (suspend () -> GoogleCredential?)? = null,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     val password = rememberTextFieldState()
@@ -85,6 +91,14 @@ fun LoginScreen(viewModel: AuthViewModel, onAuthenticated: (Route) -> Unit) {
                 onClick = viewModel::onSubmit,
                 enabled = state.canSubmit,
             )
+            googleSignIn?.let { signIn ->
+                SqButton(
+                    text = "Entrar com Google",
+                    onClick = { viewModel.onGoogle(signIn) },
+                    enabled = !state.isSubmitting,
+                    kind = ButtonKind.Secondary,
+                )
+            }
             TextButton(onClick = viewModel::onToggleMode, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text(if (state.mode == AuthMode.LogIn) "Ainda não tenho conta" else "Já tenho conta")
             }

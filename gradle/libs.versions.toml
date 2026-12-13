@@ -1,4 +1,6 @@
 [versions]
+androidx-credentials = "1.5.0"
+googleid = "1.1.1"
 firebase-bom = "35.2.0"
 google-services = "4.6.0"
 kotlin = "2.4.21"
@@ -15,6 +17,9 @@ android-minSdk = "26"
 android-targetSdk = "36"
 
 [libraries]
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "androidx-credentials" }
+androidx-credentials-play = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "androidx-credentials" }
+googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }

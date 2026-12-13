@@ -14,10 +14,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -310,7 +310,16 @@ private fun NodeFace(topic: Topic, iconSize: Dp) {
 @Composable
 private fun LessonNode(topic: Topic, index: Int, highlight: Boolean, onClick: () -> Unit) {
     val still = LocalEffects.current.reduceMotion
-    val sweep by animateFloatAsState(topic.fraction, if (still) snap() else tween(600))
+    // O anel enche da primeira vez que o nó aparece e de novo quando o aluno volta de uma lição.
+    val ring = remember { Animatable(if (still) topic.fraction else 0f) }
+    val appear = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(topic.fraction, still) {
+        if (still) ring.snapTo(topic.fraction) else ring.animateTo(topic.fraction, tween(700))
+    }
+    LaunchedEffect(Unit) {
+        if (!still) appear.animateTo(1f, tween(300, delayMillis = (index * 60).coerceAtMost(360)))
+    }
+    val sweep = ring.value
     val shift = when (index % 4) { 1 -> 44.dp; 3 -> (-44).dp; else -> 0.dp }
     val state = if (topic.done) "feita" else if (topic.fraction > 0f) "em andamento" else "nova"
     Column(
@@ -318,6 +327,7 @@ private fun LessonNode(topic: Topic, index: Int, highlight: Boolean, onClick: ()
             .fillMaxWidth()
             .padding(top = 14.dp)
             .offset(x = shift)
+            .graphicsLayer { alpha = appear.value; translationY = (1f - appear.value) * 16.dp.toPx() }
             .semantics(mergeDescendants = true) { contentDescription = "${topic.title}, $state. ${topic.meta}" }
             .tappable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,

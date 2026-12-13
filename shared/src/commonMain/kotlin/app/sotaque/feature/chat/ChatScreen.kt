@@ -1,8 +1,5 @@
 package app.sotaque.feature.chat
 
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,6 +35,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sotaque.core.Loadable
@@ -55,6 +55,7 @@ import app.sotaque.designsystem.SqButton
 import app.sotaque.designsystem.StrokeIcon
 import app.sotaque.designsystem.TicoSays
 import app.sotaque.designsystem.languageArt
+import app.sotaque.designsystem.pulsing
 import app.sotaque.designsystem.tappable
 
 /** Conversa por texto com o tutor: cada fala do aluno volta corrigida, seguida da resposta. */
@@ -188,6 +189,7 @@ private fun InputBar(languageName: String, sending: Boolean, onSend: (String) ->
         Box(
             Modifier
                 .size(52.dp)
+                .pulsing(recording, color, reach = 16.dp)
                 .background(color, CircleShape)
                 .semantics {
                     contentDescription = when {

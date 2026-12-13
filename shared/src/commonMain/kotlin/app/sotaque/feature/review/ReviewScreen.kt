@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -99,10 +98,11 @@ private fun ReviewContent(
             return@Column
         }
 
-        Flashcard(card, session.flipped, onFlip = viewModel::flip)
-        if (session.flipped && card.mnemonic.isNotBlank()) TicoSays(card.mnemonic)
-
-        Spacer(Modifier.weight(1f))
+        // A carta fica no meio do espaço livre, sem buraco entre ela e os botões.
+        Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
+            Flashcard(card, session.flipped, onFlip = viewModel::flip)
+            if (session.flipped && card.mnemonic.isNotBlank()) TicoSays(card.mnemonic)
+        }
         Text("Você lembrou?", style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.CenterHorizontally))
         val ready = session.flipped && !session.sending
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

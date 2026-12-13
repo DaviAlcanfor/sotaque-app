@@ -36,6 +36,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.sotaque.core.CoreApi
+import app.sotaque.feature.alphabet.GlyphExamples
 import app.sotaque.core.AlphabetLesson
 import app.sotaque.core.Glyph
 import app.sotaque.core.Loadable
@@ -230,9 +231,11 @@ private fun Detail(glyph: Glyph, code: String, saved: Boolean, lesson: AlphabetL
                 Text(glyph.name, style = MaterialTheme.typography.titleMedium)
                 Text(glyph.hint, style = MaterialTheme.typography.bodyMedium)
             }
-            SpeakButton(glyph.exampleWord.ifBlank { glyph.symbol }, code)
+            SpeakButton(glyph.examples.firstOrNull()?.word ?: glyph.exampleWord.ifBlank { glyph.symbol }, code)
         }
-        if (glyph.exampleWord.isNotBlank()) {
+        if (glyph.examples.isNotEmpty()) {
+            GlyphExamples(glyph, code)
+        } else if (glyph.exampleWord.isNotBlank()) {
             Script(glyph.exampleWord, code, 24)
             Text("${glyph.exampleReading} · ${glyph.exampleMeaning}", style = MaterialTheme.typography.bodyMedium)
         }

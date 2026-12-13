@@ -1,0 +1,137 @@
+package app.sotaque
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.unit.Density
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.sotaque.designsystem.SotaqueTheme
+import app.sotaque.feature.auth.AuthViewModel
+import app.sotaque.feature.auth.LoginScreen
+import app.sotaque.feature.builder.BuilderScreen
+import app.sotaque.feature.builder.BuilderViewModel
+import app.sotaque.feature.lesson.LessonFlowScreen
+import app.sotaque.feature.lesson.LessonFlowViewModel
+import app.sotaque.feature.lesson.LessonParts
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.jetbrains.skia.EncodedImageFormat
+import java.io.File
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+
+/**
+ * Desenha as telas em PNG (`shared/build/screenshots`) para revisar o visual sem celular.
+ * Não compara nada: o CI só guarda as imagens como artefato.
+ */
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalComposeUiApi::class)
+class ScreenshotTest {
+
+    @BeforeTest
+    fun useTestMainDispatcher() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun restoreMainDispatcher() = Dispatchers.resetMain()
+
+    private val out = File("build/screenshots").apply { mkdirs() }
+
+    /** Um celular comum: 411 × 891 dp. */
+    private fun shoot(name: String, before: () -> Unit = {}, content: @Composable () -> Unit) {
+        val scene = ImageComposeScene(width = 822, height = 1782, density = Density(2f)) {
+            CompositionLocalProvider(LocalLifecycleOwner provides Resumed) { SotaqueTheme(content) }
+        }
+        var time = 0L
+        fun settle() = repeat(30) {
+            scene.render(time)
+            time += 100_000_000L // 100 ms de animação por quadro
+            Thread.sleep(40) // deixa a resposta do servidor de mentira chegar
+        }
+        settle()
+        before()
+        settle()
+        val png = scene.render(time).encodeToData(EncodedImageFormat.PNG)!!.bytes
+        File(out, "$name.png").writeBytes(png)
+        scene.close()
+    }
+
+    private object Resumed : LifecycleOwner {
+        override val lifecycle: Lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
+    }
+
+    @Test
+    fun login() = shoot("01-login") {
+        LoginScreen(AuthViewModel(FakeServer().api), onAuthenticated = {}, googleSignIn = { null })
+    }
+
+    @Test
+    fun vocabularyLesson() {
+        val server = Lessons.vocabulary()
+        val flow = LessonFlowViewModel(server.api, 7)
+        shoot("10-vocabulario-conhecer") { LessonFlowScreen(flow, parts(server), onClose = {}, onNextLesson = {}) }
+    }
+
+    @Test
+    fun phraseLessonLearnBuildAndDone() {
+        val server = Lessons.phrases()
+        val flow = LessonFlowViewModel(server.api, 7)
+        shoot("20-frases-conhecer") { LessonFlowScreen(flow, parts(server), onClose = {}, onNextLesson = {}) }
+
+        val builder = BuilderViewModel(server.api, 7, kotlin.random.Random(1))
+        shoot("21-frases-montar") { BuilderScreen(builder, onClose = {}, onFinished = {}, finishLabel = "Continuar") }
+
+        val done = LessonFlowViewModel(server.api, 7)
+        shoot("22-frases-fim", before = { done.finish() }) { LessonFlowScreen(done, parts(server), onClose = {}, onNextLesson = {}) }
+    }
+
+    private fun parts(server: FakeServer) = LessonParts(
+        build = { onClose, onFinished -> BuilderScreen(BuilderViewModel(server.api, 7), onClose, onFinished, "Continuar") },
+        quiz = { _, _, _ -> },
+    )
+}
+
+/** Lições de mentira com cara de verdade, para as capturas. */
+private object Lessons {
+    private const val FR = """{"code": "fr", "name_pt": "Francês", "tutor_name": "Camille", "text_direction": "ltr", "writing_system": "same_alphabet", "romanization": ""}"""
+
+    private fun server(slug: String, title: String, kind: String, expressions: String) = FakeServer(token = "abc").apply {
+        on(
+            "/api/v1/catalog/lessons/7",
+            json = """{"id": 7, "slug": "$slug", "title": "$title", "summary": "", "level": "A1", "kind": "$kind",
+              "body_pt": "", "language": $FR, "expressions": [$expressions]}""",
+        )
+        on(
+            "/api/v1/catalog/languages/fr/lessons",
+            json = """[{"id": 7, "slug": "$slug", "title": "$title", "summary": "", "level": "A1"},
+              {"id": 8, "slug": "no-metro", "title": "No metrô", "summary": "", "level": "A1"}]""",
+        )
+    }
+
+    private fun expression(id: Int, text: String, translation: String, note: String = "") =
+        """{"id": $id, "text": "$text", "translation_pt": "$translation", "romanization": "", "note_pt": "$note"}"""
+
+    fun vocabulary() = server(
+        "vocab-comida", "Comida e bebida", "vocabulary",
+        listOf(
+            expression(1, "le pain", "o pão", "Masculino: le."),
+            expression(2, "la pomme", "a maçã"),
+            expression(3, "le fromage", "o queijo"),
+        ).joinToString(),
+    )
+
+    fun phrases() = server(
+        "na-padaria", "Na padaria", "phrases",
+        listOf(
+            expression(1, "Bonjour, madame !", "Bom dia, senhora!"),
+            expression(2, "Je voudrais une baguette, s'il vous plaît.", "Eu queria uma baguete, por favor.", "Je voudrais é o jeito educado de pedir."),
+            expression(3, "C'est combien ?", "Quanto é?"),
+        ).joinToString(),
+    )
+}

@@ -31,7 +31,9 @@ class AndroidEffects(private val context: Context) : Effects {
         .setMaxStreams(3)
         .setAudioAttributes(
             AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                // Canal de jogo: segue o volume de mídia e não some no modo silencioso/vibrar,
+                // como no canal de sons do sistema.
+                .setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build(),
         )
@@ -50,7 +52,7 @@ class AndroidEffects(private val context: Context) : Effects {
 
     override fun play(sound: Sfx) {
         if (muted) return
-        sounds[sound]?.let { pool.play(it, 0.6f, 0.6f, 1, 0, 1f) }
+        sounds[sound]?.let { pool.play(it, 1f, 1f, 1, 0, 1f) }
     }
 
     /** Sem a voz do idioma instalada no aparelho, fica em silêncio. */

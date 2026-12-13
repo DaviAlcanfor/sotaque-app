@@ -14,8 +14,13 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :shared:testAndroidHostTest :androidApp:assembleDebug
+      - run: ./gradlew :shared:testAndroidHostTest :shared:jvmTest :androidApp:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: sotaque-debug-apk
           path: androidApp/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sotaque-screenshots
+          path: shared/build/screenshots/*.png

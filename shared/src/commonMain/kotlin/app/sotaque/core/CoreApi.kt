@@ -29,6 +29,7 @@ import kotlinx.serialization.json.Json
 
 private const val SESSION_HEADER = "X-Session-Token"
 private const val AUTH_PATH = "_allauth/app/v1/auth"
+private const val GOOGLE_NOT_FINISHED = "Não deu para entrar com o Google. Tente de novo ou entre com e-mail e senha."
 
 /** Erro que a tela mostra ao aluno. `Unauthorized` manda de volta para o login. */
 sealed class ApiError(message: String) : Exception(message) {
@@ -113,6 +114,8 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
             setBody(ProviderLogin("google", "login", credential))
         }
 
+        // Aqui um 401 é o core-api pedindo mais um passo de cadastro, não sessão vencida.
+        if (response.status == HttpStatusCode.Unauthorized) throw ApiError.Rejected(GOOGLE_NOT_FINISHED)
         session.token = response.bodyOrThrow<AuthResponse>().meta.sessionToken
     }
 

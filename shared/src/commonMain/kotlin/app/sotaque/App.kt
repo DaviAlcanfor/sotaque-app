@@ -1,6 +1,7 @@
 package app.sotaque
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -53,7 +54,12 @@ import app.sotaque.feature.start.StartScreen
 import app.sotaque.feature.start.StartViewModel
 
 /** O que cada plataforma entrega ao app: endereço do core-api e onde guardar a sessão. */
-class AppConfig(val apiBaseUrl: String, val sessionStore: SessionStore)
+class AppConfig(
+    val apiBaseUrl: String,
+    val sessionStore: SessionStore,
+    /** Token de push do aparelho; `null` onde não há push (iPhone, por enquanto). */
+    val pushToken: suspend () -> String? = { null },
+)
 
 @Composable
 fun App(config: AppConfig) {
@@ -63,6 +69,12 @@ fun App(config: AppConfig) {
 
     // Telas com o topo verde pedem ícones claros na barra de status.
     val top by navController.currentBackStackEntryAsState()
+    // Na Home já há sessão: registra o aparelho para o push. Falhar aqui não atrapalha o estudo.
+    val atHome = top?.destination?.hasRoute<Route.Home>() == true
+    LaunchedEffect(atHome) {
+        if (atHome) runCatching { config.pushToken()?.let { api.registerDevice(it) } }
+    }
+
     val darkTop = top?.destination?.let { d ->
         d.hasRoute<Route.Start>() || d.hasRoute<Route.Home>() || d.hasRoute<Route.AlphabetTrack>() || d.hasRoute<Route.Voice>()
     } == true

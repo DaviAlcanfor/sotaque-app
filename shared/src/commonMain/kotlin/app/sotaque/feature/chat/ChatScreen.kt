@@ -1,5 +1,8 @@
 package app.sotaque.feature.chat
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -107,7 +110,7 @@ private fun Conversation(chat: ChatState, header: Route.Chat, onRetry: () -> Uni
                 message.corrections.forEach { CorrectionCard(it.original, it.corrected, it.explanation, Modifier.padding(start = 34.dp)) }
             }
         }
-        if (chat.missionJustCompleted) item { Note("🎯 Missão do dia concluída!", SotaqueColors.Folha) }
+        if (chat.missionJustCompleted) item { Note("Missão do dia concluída!", SotaqueColors.Success) }
         chat.pending?.let { text ->
             item { ChatBubble(text, fromTutor = false) }
             item { Note("${header.tutorName} está escrevendo…", SotaqueColors.InkMuted) }
@@ -134,13 +137,13 @@ private fun MissionCard(mission: Mission) {
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text("🎯 ${mission.title}", style = MaterialTheme.typography.titleSmall)
+        Text("Missão: ${mission.title}", style = MaterialTheme.typography.titleSmall)
         Text(mission.task, style = MaterialTheme.typography.bodyMedium)
         if (mission.targetWords.isNotEmpty()) {
             Text("Use: ${mission.targetWords.joinToString(", ")}", style = MaterialTheme.typography.labelMedium)
         }
         if (mission.hintPt.isNotBlank()) {
-            Text("💡 ${mission.hintPt}", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+            Text("Dica: ${mission.hintPt}", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
         }
     }
 }
@@ -186,7 +189,14 @@ private fun InputBar(languageName: String, sending: Boolean, onSend: (String) ->
             Modifier
                 .size(52.dp)
                 .background(color, CircleShape)
-                .clickable(enabled = !sending) {
+                .semantics {
+                    contentDescription = when {
+                        recording -> "Parar e enviar a gravação"
+                        typed -> "Enviar"
+                        else -> "Gravar áudio"
+                    }
+                }
+                .clickable(enabled = !sending, role = Role.Button) {
                     when {
                         recording -> {
                             recording = false
@@ -217,7 +227,7 @@ private fun ChatHeader(header: Route.Chat, onBack: () -> Unit, onCall: () -> Uni
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        TextButton(onClick = onBack) { Text("‹", color = SotaqueColors.Ink, style = MaterialTheme.typography.headlineSmall) }
+        TextButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = "Voltar" }) { Text("‹", color = SotaqueColors.Ink, style = MaterialTheme.typography.headlineSmall) }
         languageArt(header.languageCode)?.let { CircleArt(it.tutor, 40.dp) }
         Column(Modifier.weight(1f)) {
             Text(header.tutorName, style = MaterialTheme.typography.titleMedium)
@@ -227,7 +237,8 @@ private fun ChatHeader(header: Route.Chat, onBack: () -> Unit, onCall: () -> Uni
         TextButton(onClick = onHistory) { Text("Conversas", color = SotaqueColors.Ink, style = MaterialTheme.typography.labelLarge) }
         // Ligação com o tutor (modo ao vivo), como o botão de chamada de um app de mensagens.
         Box(
-            Modifier.size(44.dp).background(SotaqueColors.MostardaSoft, CircleShape).clickable(onClick = onCall),
+            Modifier.size(44.dp).background(SotaqueColors.MostardaSoft, CircleShape).semantics { contentDescription = "Ligar para o tutor" }
+                .clickable(role = Role.Button, onClick = onCall),
             contentAlignment = Alignment.Center,
         ) {
             StrokeIcon(PhoneIcon, SotaqueColors.Floresta)

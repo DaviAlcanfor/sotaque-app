@@ -1,8 +1,9 @@
 package app.sotaque.feature.practice
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -81,7 +82,7 @@ private fun RemindersContent(state: RemindersState, viewModel: RemindersViewMode
                         modifier = Modifier
                             .background(if (on) SotaqueColors.Floresta else SotaqueColors.Surface, MaterialTheme.shapes.extraLarge)
                             .border(2.dp, if (on) SotaqueColors.Floresta else SotaqueColors.Line, MaterialTheme.shapes.extraLarge)
-                            .clickable { viewModel.toggleHour(hour) }
+                            .toggleable(value = on, role = Role.Checkbox) { viewModel.toggleHour(hour) }
                             .padding(horizontal = 18.dp, vertical = 10.dp),
                     )
                 }
@@ -129,14 +130,14 @@ private fun RemindersContent(state: RemindersState, viewModel: RemindersViewMode
 
 @Composable
 private fun Toggle(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.labelLarge)
             Text(detail, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
         }
         Switch(
             checked,
-            onChange,
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(checkedTrackColor = SotaqueColors.Folha, checkedThumbColor = SotaqueColors.Surface),
         )
     }

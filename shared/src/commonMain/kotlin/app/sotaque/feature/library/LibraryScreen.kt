@@ -1,5 +1,7 @@
 package app.sotaque.feature.library
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -130,6 +132,7 @@ private fun LibraryContent(state: LibraryState, code: String, languageName: Stri
                         style = MaterialTheme.typography.labelLarge,
                         color = if (on) SotaqueColors.Creme else SotaqueColors.Ink,
                         modifier = Modifier
+                            .semantics { selected = on }
                             .tappable { page = entry }
                             .background(if (on) SotaqueColors.Floresta else SotaqueColors.Surface, MaterialTheme.shapes.extraLarge)
                             .border(2.dp, if (on) SotaqueColors.Floresta else SotaqueColors.Line, MaterialTheme.shapes.extraLarge)
@@ -176,6 +179,7 @@ private fun Tile(glyph: Glyph, code: String, selected: Boolean, saved: Boolean, 
     val edge = if (selected) SotaqueColors.Ink else if (saved) SotaqueColors.Success else SotaqueColors.Line
     Column(
         modifier
+            .semantics { this.selected = selected }
             .tappable(onClick = onClick)
             .solidEdge(edge, 16.dp)
             .background(if (selected) SotaqueColors.MostardaSoft else SotaqueColors.Surface, shape)

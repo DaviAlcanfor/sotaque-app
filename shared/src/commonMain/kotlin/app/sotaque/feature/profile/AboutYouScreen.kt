@@ -1,5 +1,7 @@
 package app.sotaque.feature.profile
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.TextButton
@@ -175,6 +177,7 @@ private fun Chip(label: String, on: Boolean, color: Color = SotaqueColors.Flores
         style = MaterialTheme.typography.labelLarge,
         color = if (on) SotaqueColors.Creme else SotaqueColors.Ink,
         modifier = Modifier
+            .semantics { selected = on }
             .tappable(onClick = onClick)
             .background(if (on) color else SotaqueColors.Surface, MaterialTheme.shapes.extraLarge)
             .border(2.dp, if (on) color else SotaqueColors.Line, MaterialTheme.shapes.extraLarge)

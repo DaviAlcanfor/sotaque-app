@@ -1,5 +1,8 @@
 package app.sotaque.designsystem
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -104,7 +107,7 @@ fun Modifier.tappable(enabled: Boolean = true, sound: Sfx? = Sfx.Tap, onClick: (
     return graphicsLayer {
         scaleX = scale
         scaleY = scale
-    }.clickable(interactionSource = interaction, indication = null, enabled = enabled) {
+    }.clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button) {
         sound?.let(effects::play)
         onClick()
     }
@@ -132,6 +135,7 @@ fun SpeakButton(text: String, languageCode: String, modifier: Modifier = Modifie
     Box(
         modifier
             .size(44.dp)
+            .semantics { contentDescription = "Ouvir $text" }
             .tappable(sound = null) { effects.speak(text, languageCode) }
             .background(SotaqueColors.MostardaSoft, CircleShape),
         contentAlignment = Alignment.Center,

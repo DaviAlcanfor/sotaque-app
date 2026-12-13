@@ -25,7 +25,7 @@ import app.sotaque.core.Block
 data class RoleStyle(val label: String, val strong: Color, val soft: Color)
 
 private val Blue = Color(0xFF2F5FA8) to Color(0xFFDCE8FA)
-private val Red = Color(0xFFB5432A) to Color(0xFFF8E1DA)
+private val Red = Color(0xFFA53A23) to Color(0xFFF8E1DA)
 private val Green = Color(0xFF2A7246) to Color(0xFFDCEFE0)
 private val Purple = Color(0xFF6D4691) to Color(0xFFEDE0F5)
 private val Orange = Color(0xFF9A5B06) to Color(0xFFFCEBC8)

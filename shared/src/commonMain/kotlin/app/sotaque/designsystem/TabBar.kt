@@ -1,9 +1,10 @@
 package app.sotaque.designsystem
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,7 +54,7 @@ fun TabBar(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier
                 Modifier
                     .weight(1f)
                     .background(if (active) SotaqueColors.SurfaceSunk else Color.Transparent, MaterialTheme.shapes.medium)
-                    .clickable { onSelect(tab) }
+                    .selectable(selected = active, role = Role.Tab) { onSelect(tab) }
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp),

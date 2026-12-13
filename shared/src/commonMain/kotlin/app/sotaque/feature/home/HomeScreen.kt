@@ -214,7 +214,7 @@ private fun Shortcuts(content: HomeContent, actions: HomeActions) {
         add(Triple("Revisão geral", Res.drawable.ic_flame, Route.ReviewAll as Route))
         add(Triple("Meus cartões", Res.drawable.ic_vocab, Route.Deck(language.code, language.name)))
         if (language.writingSystem == "different_alphabet") {
-            add(Triple(if (language.code == "ar") "Ver o alfabeto" else "Ver caracteres", Res.drawable.ic_school, Route.Library(language.code, language.name)))
+            add(Triple("Biblioteca", Res.drawable.ic_school, Route.Library(language.code, language.name)))
         }
         add(Triple("Testar meu nível", Res.drawable.ic_science, Route.Placement(language.code, language.name)))
     }

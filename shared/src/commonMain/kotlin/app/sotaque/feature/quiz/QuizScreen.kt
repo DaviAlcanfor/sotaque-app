@@ -149,7 +149,12 @@ private fun Question(question: QuizQuestion, picked: Int?, onPick: (Int) -> Unit
                 scaleY = bounce.value
                 translationX = shake.value
             }
-            Option(OPTION_KEYS[i], option, color, TINTS[i % TINTS.size], enabled = picked == null, motion) {
+            val mark = when (color) {
+                SotaqueColors.Success -> "✓"
+                SotaqueColors.Danger -> "✕"
+                else -> OPTION_KEYS[i]
+            }
+            Option(mark, option, color, TINTS[i % TINTS.size], enabled = picked == null, motion) {
                 effects.play(if (i == question.answer) Sfx.Correct else Sfx.Wrong)
                 onPick(i)
             }

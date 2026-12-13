@@ -175,7 +175,12 @@ private fun BuilderContent(round: BuildRound, viewModel: BuilderViewModel, onClo
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                round.tray.forEach { PieceView(it, round.languageCode) { viewModel.add(it) } }
+                round.tray.forEach { piece ->
+                    PieceView(piece, round.languageCode) {
+                        effects.speak(piece.text, round.languageCode)
+                        viewModel.add(piece)
+                    }
+                }
             }
         }
 
@@ -199,7 +204,7 @@ private fun BuilderContent(round: BuildRound, viewModel: BuilderViewModel, onClo
             )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(sentence.text, style = MaterialTheme.typography.headlineSmall)
-                if (sentence.romanization.isNotBlank()) Text(sentence.romanization, color = SotaqueColors.Folha)
+                if (sentence.romanization.isNotBlank()) Text(sentence.romanization, color = SotaqueColors.Success)
                 SpeakButton(sentence.text, round.languageCode)
                 if (sentence.blocks.isNotEmpty()) GrammarBlocks(sentence.blocks, round.languageCode)
             }

@@ -21,6 +21,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -133,7 +135,12 @@ private fun Week(progress: Progress) {
     ) {
         progress.week.forEachIndexed { i, day ->
             val today = i == progress.week.lastIndex
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val spoken = "${if (today) "Hoje" else weekdayName(day.weekday)}: ${if (day.activities > 0) "estudou" else "sem estudo"}"
+            Column(
+                Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = spoken },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Box(
                     Modifier
                         .size(32.dp)

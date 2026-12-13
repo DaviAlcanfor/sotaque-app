@@ -41,3 +41,8 @@ fun mistakeLabel(category: String): String = when (category) {
 private val WeekdayInitials = listOf("S", "T", "Q", "Q", "S", "S", "D") // segunda a domingo
 
 fun weekdayInitial(isoWeekday: Int): String = WeekdayInitials.getOrElse(isoWeekday - 1) { "" }
+
+private val WeekdayNames = listOf("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
+
+/** O dia por extenso, para o leitor de tela: a inicial sozinha ("S", "Q") não diz qual é. */
+fun weekdayName(isoWeekday: Int): String = WeekdayNames.getOrElse(isoWeekday - 1) { "" }

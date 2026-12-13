@@ -48,9 +48,11 @@ import app.sotaque.designsystem.ErrorScreen
 import app.sotaque.designsystem.LoadingScreen
 import app.sotaque.designsystem.MicIcon
 import app.sotaque.designsystem.SotaqueColors
+import app.sotaque.designsystem.SqButton
 import app.sotaque.designsystem.StrokeIcon
 import app.sotaque.designsystem.TicoSays
 import app.sotaque.designsystem.languageArt
+import app.sotaque.designsystem.tappable
 
 /** Conversa por texto com o tutor: cada fala do aluno volta corrigida, seguida da resposta. */
 @Composable
@@ -58,7 +60,7 @@ fun ChatScreen(viewModel: ChatViewModel, header: Route.Chat, onBack: () -> Unit,
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize().background(SotaqueColors.Background).statusBarsPadding().imePadding()) {
-        ChatHeader(header, onBack, onCall)
+        ChatHeader(header, onBack, onCall, onHistory = viewModel::toggleHistory)
         when (val content = state) {
             Loadable.Loading -> Box(Modifier.weight(1f)) { LoadingScreen() }
             is Loadable.Failed -> if (content.sessionExpired) {
@@ -66,7 +68,9 @@ fun ChatScreen(viewModel: ChatViewModel, header: Route.Chat, onBack: () -> Unit,
             } else {
                 Box(Modifier.weight(1f)) { ErrorScreen(content.message, viewModel::refresh) }
             }
-            is Loadable.Loaded -> {
+            is Loadable.Loaded -> content.value.history?.let { history ->
+                HistoryPanel(history, viewModel, Modifier.weight(1f))
+            } ?: run {
                 Conversation(content.value, header, viewModel::retry, Modifier.weight(1f))
                 InputBar(header.languageName, sending = content.value.pending != null, onSend = viewModel::send, onAudio = viewModel::sendAudio)
             }
@@ -207,7 +211,7 @@ private fun InputBar(languageName: String, sending: Boolean, onSend: (String) ->
 }
 
 @Composable
-private fun ChatHeader(header: Route.Chat, onBack: () -> Unit, onCall: () -> Unit) {
+private fun ChatHeader(header: Route.Chat, onBack: () -> Unit, onCall: () -> Unit, onHistory: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(SotaqueColors.Surface).border(1.dp, SotaqueColors.Line).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -220,6 +224,7 @@ private fun ChatHeader(header: Route.Chat, onBack: () -> Unit, onCall: () -> Uni
             val mission = if (header.withMission) " · Missão do dia" else ""
             Text("${header.languageName} · ${header.level}$mission", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
         }
+        TextButton(onClick = onHistory) { Text("Conversas", color = SotaqueColors.Ink, style = MaterialTheme.typography.labelLarge) }
         // Ligação com o tutor (modo ao vivo), como o botão de chamada de um app de mensagens.
         Box(
             Modifier.size(44.dp).background(SotaqueColors.MostardaSoft, CircleShape).clickable(onClick = onCall),
@@ -227,6 +232,50 @@ private fun ChatHeader(header: Route.Chat, onBack: () -> Unit, onCall: () -> Uni
         ) {
             StrokeIcon(PhoneIcon, SotaqueColors.Floresta)
         }
+    }
+}
+
+/** Conversas antigas, conversa nova e a busca por uma palavra já vista. */
+@Composable
+private fun HistoryPanel(history: ChatHistory, viewModel: ChatViewModel, modifier: Modifier) {
+    LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { SqButton("+ Nova conversa", viewModel::newConversation) }
+        item {
+            OutlinedTextField(
+                history.query,
+                viewModel::search,
+                Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Procurar uma palavra") },
+            )
+        }
+        if (history.query.isNotBlank()) {
+            if (history.found.isEmpty()) item { Note("Nada encontrado.", SotaqueColors.InkMuted) }
+            items(history.found, key = { "m${it.id}" }) { message ->
+                HistoryRow(message.text, if (message.fromTutor) "Tutor" else "Você") { viewModel.open(message.session) }
+            }
+        } else {
+            items(history.sessions, key = { "s${it.session}" }) { session ->
+                HistoryRow(session.title.ifBlank { "Conversa ${session.session}" }, "${session.messages} falas") {
+                    viewModel.open(session.session)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryRow(title: String, detail: String, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .tappable(onClick = onClick)
+            .background(SotaqueColors.Surface, MaterialTheme.shapes.medium)
+            .border(1.dp, SotaqueColors.Line, MaterialTheme.shapes.medium)
+            .padding(14.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+        Text(detail, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
     }
 }
 

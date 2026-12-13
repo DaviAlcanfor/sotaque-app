@@ -29,7 +29,10 @@ data class ReviewSession(
     val progress: Float get() = if (total == 0) 1f else answered / total.toFloat()
 }
 
-class ReviewViewModel(private val api: CoreApi, private val languageCode: String) : ViewModel() {
+/** Sem [languageCode], é a revisão geral: todos os idiomas juntos. */
+class ReviewViewModel(private val api: CoreApi, private val languageCode: String?) : ViewModel() {
+
+    private suspend fun due() = languageCode?.let { api.dueReviews(it) } ?: api.allDueReviews()
 
     private val _state = MutableStateFlow<Loadable<ReviewSession>>(Loadable.Loading)
     val state: StateFlow<Loadable<ReviewSession>> = _state.asStateFlow()
@@ -41,7 +44,7 @@ class ReviewViewModel(private val api: CoreApi, private val languageCode: String
     fun refresh() {
         _state.value = Loadable.Loading
         viewModelScope.launch {
-            _state.value = load { api.dueReviews(languageCode).let { ReviewSession(it.cards, it.dueTotal) } }
+            _state.value = load { due().let { ReviewSession(it.cards, it.dueTotal) } }
         }
     }
 
@@ -67,7 +70,7 @@ class ReviewViewModel(private val api: CoreApi, private val languageCode: String
 
         _state.value = if (batchDone) {
             // Os respondidos já não vencem hoje: a próxima chamada traz só o que falta.
-            load { next.copy(cards = api.dueReviews(languageCode).cards, index = 0) }
+            load { next.copy(cards = due().cards, index = 0) }
         } else {
             Loadable.Loaded(next)
         }

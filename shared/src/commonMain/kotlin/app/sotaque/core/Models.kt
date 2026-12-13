@@ -32,6 +32,7 @@ data class LessonSummary(
     val title: String,
     val summary: String,
     val level: String,
+    val kind: String = "phrases", // phrases | vocabulary | grammar
 )
 
 @Serializable
@@ -41,7 +42,12 @@ data class Expression(
     @SerialName("translation_pt") val translation: String,
     val romanization: String,
     @SerialName("note_pt") val note: String,
+    val blocks: List<Block> = emptyList(), // a frase em pedaços, quando o conteúdo tem
 )
+
+/** Um pedaço da frase: a palavra, a função gramatical e o que ela quer dizer. */
+@Serializable
+data class Block(val text: String, val role: String, val gloss: String)
 
 @Serializable
 data class Lesson(
@@ -52,6 +58,8 @@ data class Lesson(
     val level: String,
     val language: Language,
     val expressions: List<Expression>,
+    val kind: String = "phrases",
+    @SerialName("body_pt") val body: String = "", // explicação das lições de gramática
 )
 
 @Serializable
@@ -64,6 +72,7 @@ data class Me(
     val enrollments: List<Enrollment>,
     val interests: List<String> = emptyList(),
     @SerialName("chat_linked") val chatLinked: Boolean = false,
+    @SerialName("interest_details") val interestDetails: Map<String, List<String>> = emptyMap(),
 )
 
 val CefrLevels = listOf("A1", "A2", "B1", "B2")
@@ -104,9 +113,14 @@ data class ChatMessage(
     val role: String,
     val text: String,
     val corrections: List<Correction> = emptyList(),
+    val session: Int = 1, // a qual conversa pertence
 ) {
     val fromTutor: Boolean get() = role == "assistant"
 }
+
+/** Uma conversa guardada: o título é o começo da primeira fala do aluno. */
+@Serializable
+data class ChatSession(val session: Int, val title: String, val messages: Int)
 
 @Serializable
 data class ChatTurn(
@@ -191,19 +205,38 @@ data class Reminders(
     @SerialName("voice_replies") val voiceReplies: Boolean,
 )
 
-/** Os interesses que o tutor usa para puxar assunto (os valores de `Interest` no core-api e no agents). */
-val Interests: List<Pair<String, String>> = listOf(
-    "music" to "Música",
-    "series" to "Séries",
-    "games" to "Games",
-    "travel" to "Viagem",
-    "work" to "Trabalho",
-    "tech" to "Tecnologia",
-    "school" to "Escola",
+@Serializable
+data class Profile(
+    @SerialName("first_name") val firstName: String,
+    val interests: List<String>,
+    @SerialName("interest_details") val interestDetails: Map<String, List<String>> = emptyMap(),
+)
+
+/** Cartão escrito pelo próprio aluno (ou um caractere da biblioteca). */
+@Serializable
+data class OwnCard(val front: String, val back: String)
+
+/** Pergunta de múltipla escolha do nivelamento (`area` é reading ou vocabulary). */
+@Serializable
+data class PlacementChoice(val area: String, val number: Int, val text: String, val question: String, val options: List<String>)
+
+@Serializable
+data class PlacementTest(val choices: List<PlacementChoice>, val writing: List<String>, val speaking: List<String>)
+
+/** O que o reconhecimento de voz entendeu da frase lida, e a nota de 0 a 100. */
+@Serializable
+data class SpeakingScore(val heard: String, val score: Int)
+
+@Serializable
+data class PlacementAnswers(
+    val reading: List<String>,
+    val vocabulary: List<String>,
+    val writing: List<String>,
+    val speaking: List<Int>,
 )
 
 @Serializable
-data class Profile(@SerialName("first_name") val firstName: String, val interests: List<String>)
+data class PlacementResult(val level: String, val scores: Map<String, Int>)
 
 /** Missão do dia: o core-api cria uma por dia e idioma (com o agent-api) e guarda. */
 @Serializable

@@ -57,6 +57,7 @@ import app.sotaque.designsystem.ErrorScreen
 import app.sotaque.designsystem.LoadingScreen
 import app.sotaque.designsystem.ProgressTrack
 import app.sotaque.designsystem.SotaqueColors
+import app.sotaque.designsystem.SpeakButton
 import app.sotaque.designsystem.SqButton
 import app.sotaque.designsystem.TicoSays
 import app.sotaque.designsystem.arabicFamily
@@ -64,6 +65,7 @@ import app.sotaque.designsystem.languageArt
 import app.sotaque.designsystem.solidEdge
 
 private const val ARABIC = "ar"
+private val OTHER_SCRIPTS = setOf("ar", "zh")
 
 /** Texto na escrita estudada: árabe com a fonte e a direção dele; chinês com a fonte do sistema. */
 @Composable
@@ -101,7 +103,8 @@ fun AlphabetTrackScreen(
 @Composable
 private fun TrackContent(track: AlphabetTrack, header: Route.AlphabetTrack, onBack: () -> Unit, onOpenLesson: (Int) -> Unit) {
     val arabic = header.languageCode == ARABIC
-    val unit = if (arabic) "letras" else "caracteres"
+    val latin = header.languageCode !in OTHER_SCRIPTS
+    val unit = if (arabic) "letras" else if (latin) "sons" else "caracteres"
     val current = track.lessons.firstOrNull { it.current }
     LazyColumn(
         Modifier.fillMaxSize().background(SotaqueColors.Background).navigationBarsPadding(),
@@ -120,9 +123,9 @@ private fun TrackContent(track: AlphabetTrack, header: Route.AlphabetTrack, onBa
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = onBack) { Text("‹", color = SotaqueColors.Creme, style = MaterialTheme.typography.headlineSmall) }
                     Column(Modifier.weight(1f)) {
-                        Text(if (arabic) "Alfabeto árabe" else "Escrita chinesa", style = MaterialTheme.typography.headlineSmall, color = SotaqueColors.Creme)
+                        Text(if (arabic) "Alfabeto árabe" else if (latin) "Sons de ${header.languageName.lowercase()}" else "Escrita chinesa", style = MaterialTheme.typography.headlineSmall, color = SotaqueColors.Creme)
                         Text(
-                            "Com ${header.tutorName} · " + if (arabic) "da direita para a esquerda" else "traço a traço",
+                            "Com ${header.tutorName} · " + if (arabic) "da direita para a esquerda" else if (latin) "como se lê" else "traço a traço",
                             style = MaterialTheme.typography.labelMedium,
                             color = SotaqueColors.Salvia,
                         )
@@ -252,7 +255,7 @@ private fun LessonContent(state: LessonState, code: String, onClose: () -> Unit,
 
         Spacer(Modifier.weight(1f))
         state.error?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.Danger) }
-        SqButton("✍ Praticar o traçado", onClick = { tracing = true }, kind = ButtonKind.Secondary)
+        if (code in OTHER_SCRIPTS) SqButton("✍ Praticar o traçado", onClick = { tracing = true }, kind = ButtonKind.Secondary)
         SqButton(nextLabel, onClick = onNext, enabled = !state.saving)
     }
 }
@@ -272,8 +275,8 @@ private fun GlyphCard(glyph: Glyph, code: String) {
         ScriptText(glyph.symbol, code, MaterialTheme.typography.displaySmall.copy(fontSize = 100.sp, lineHeight = 124.sp, fontWeight = FontWeight.Bold))
         Text(glyph.name, style = MaterialTheme.typography.headlineSmall)
         Text(glyph.hint, style = MaterialTheme.typography.bodyMedium, color = SotaqueColors.InkMuted, textAlign = TextAlign.Center)
-        // ponytail: ainda sem áudio da letra (o agents gera a imagem, não o som); botão só visual.
-        SqButton("▶ Ouvir", onClick = {}, Modifier.padding(top = 6.dp).width(140.dp), kind = ButtonKind.Secondary)
+        // A voz do aparelho lê a palavra de exemplo (ou a própria letra).
+        SpeakButton(glyph.exampleWord.ifBlank { glyph.symbol }, code, Modifier.padding(top = 6.dp))
     }
 }
 

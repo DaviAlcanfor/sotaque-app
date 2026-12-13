@@ -39,8 +39,28 @@ sealed interface Route {
     @Serializable
     data class Review(val languageCode: String) : Route
 
+    /** A revisão do dia de todos os idiomas juntos. */
     @Serializable
-    data class Quiz(val languageCode: String) : Route
+    data object ReviewAll : Route
+
+    @Serializable
+    data class Quiz(val languageCode: String, val lessonId: Int? = null, val expressionId: Int? = null) : Route
+
+    /** Montar a frase com as pecinhas, com as frases de uma lição. */
+    @Serializable
+    data class Builder(val lessonId: Int) : Route
+
+    /** "Meus cartões": o baralho do idioma. */
+    @Serializable
+    data class Deck(val languageCode: String, val languageName: String) : Route
+
+    /** Todas as letras ou caracteres, para consultar à vontade. */
+    @Serializable
+    data class Library(val languageCode: String, val languageName: String) : Route
+
+    /** Teste de nivelamento. */
+    @Serializable
+    data class Placement(val languageCode: String, val languageName: String) : Route
 
     @Serializable
     data class Progress(val languageCode: String, val languageName: String, val tutorName: String, val level: String) : Route

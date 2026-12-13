@@ -1,8 +1,13 @@
 package app.sotaque.feature.review
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import app.sotaque.core.Sfx
+import app.sotaque.designsystem.SpeakButton
+import app.sotaque.designsystem.tappable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,7 +48,7 @@ import app.sotaque.designsystem.solidEdge
 
 /** Revisão do dia: toque para virar, diga como foi, a próxima carta entra no lugar. */
 @Composable
-fun ReviewScreen(viewModel: ReviewViewModel, onClose: () -> Unit, onQuiz: () -> Unit, onLoggedOut: () -> Unit) {
+fun ReviewScreen(viewModel: ReviewViewModel, onClose: () -> Unit, onQuiz: (() -> Unit)?, onLoggedOut: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     when (val content = state) {
@@ -58,7 +63,7 @@ fun ReviewScreen(viewModel: ReviewViewModel, onClose: () -> Unit, onQuiz: () -> 
 }
 
 @Composable
-private fun ReviewContent(session: ReviewSession, viewModel: ReviewViewModel, onClose: () -> Unit, onQuiz: () -> Unit) {
+private fun ReviewContent(session: ReviewSession, viewModel: ReviewViewModel, onClose: () -> Unit, onQuiz: (() -> Unit)?) {
     val card = session.current
 
     Column(
@@ -93,21 +98,29 @@ private fun ReviewContent(session: ReviewSession, viewModel: ReviewViewModel, on
 
 @Composable
 private fun Flashcard(card: ReviewCard, flipped: Boolean, onFlip: () -> Unit) {
+    // A carta gira; na metade do giro o verso aparece.
+    val turn by animateFloatAsState(if (flipped) 180f else 0f, tween(350))
+    val back = turn > 90f
     Column(
         Modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                rotationY = if (back) turn - 180f else turn
+                cameraDistance = 12f * density
+            }
             .heightIn(min = 220.dp)
             .solidEdge(SotaqueColors.Line, 28.dp)
             .background(SotaqueColors.Surface, MaterialTheme.shapes.large)
             .border(2.dp, SotaqueColors.Line, MaterialTheme.shapes.large)
-            .clickable(onClick = onFlip)
+            .tappable(sound = Sfx.Flip, onClick = onFlip)
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
         languageArt(card.language)?.let { CircleArt(it.flag, 36.dp, pixelated = false) }
         Text(card.front, style = MaterialTheme.typography.displayMedium, textAlign = TextAlign.Center)
-        if (!flipped) {
+        SpeakButton(card.front, card.language)
+        if (!back) {
             Text("Toque para ver a tradução", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
         } else {
             Box(Modifier.width(64.dp).height(2.dp).background(SotaqueColors.Line))
@@ -120,7 +133,7 @@ private fun Flashcard(card: ReviewCard, flipped: Boolean, onFlip: () -> Unit) {
 }
 
 @Composable
-private fun Finished(answered: Int, onClose: () -> Unit, onQuiz: () -> Unit) {
+private fun Finished(answered: Int, onClose: () -> Unit, onQuiz: (() -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         TicoSays(
             if (answered == 0) {
@@ -130,7 +143,7 @@ private fun Finished(answered: Int, onClose: () -> Unit, onQuiz: () -> Unit) {
             },
         )
         // O quiz usa os mesmos cartões: é o "quero mais" depois da revisão do dia.
-        SqButton("Quiz rápido com os seus cartões", onQuiz)
+        onQuiz?.let { SqButton("Quiz rápido com os seus cartões", it) }
         SqButton("Voltar", onClose, kind = ButtonKind.Secondary)
     }
 }

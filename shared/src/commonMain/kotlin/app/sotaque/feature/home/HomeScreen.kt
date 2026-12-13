@@ -1,5 +1,15 @@
 package app.sotaque.feature.home
 
+import androidx.compose.foundation.layout.FlowRow
+import app.sotaque.designsystem.StreakPill
+import app.sotaque.designsystem.tappable
+import app.sotaque.resources.Res
+import app.sotaque.resources.ic_flame
+import app.sotaque.resources.ic_grammar
+import app.sotaque.resources.ic_school
+import app.sotaque.resources.ic_science
+import app.sotaque.resources.ic_sound
+import app.sotaque.resources.ic_vocab
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -97,18 +107,9 @@ private fun HomeContentView(content: HomeContent, actions: HomeActions) {
                 HomeHeader(content, actions.onChangeLanguage, onStart = { actions.onPractice(chat) })
             }
 
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp), verticalAlignment = Alignment.Bottom) {
-                    Text("Seus tópicos", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                    Text(
-                        if (topics.size == 1) "1 tópico" else "${topics.size} tópicos",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = SotaqueColors.InkMuted,
-                    )
-                }
-            }
+            item(span = { GridItemSpan(maxLineSpan) }) { Shortcuts(content, actions) }
 
-            if (topics.isEmpty()) {
+            if (content.lessons.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     TicoSays(
                         "Ainda não tem lição de ${language.name.lowercase()}. ${language.tutorName} está preparando!",
@@ -117,17 +118,26 @@ private fun HomeContentView(content: HomeContent, actions: HomeActions) {
                 }
             }
 
-            items(topics.size) { i ->
-                val topic = topics[i]
-                TopicCard(
-                    topic,
-                    // As colunas ficam com 20 dp até a borda, como na referência.
-                    Modifier.padding(start = if (i % 2 == 0) 20.dp else 0.dp, end = if (i % 2 == 1) 20.dp else 0.dp),
-                    onClick = {
-                        topic.lessonId?.let(actions.onOpenLesson)
-                            ?: actions.onPractice(Route.AlphabetTrack(language.code, language.name, language.tutorName))
-                    },
-                )
+            topics.groupBy { it.section }.forEach { (section, list) ->
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        section,
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp),
+                    )
+                }
+                items(list.size) { i ->
+                    val topic = list[i]
+                    TopicCard(
+                        topic,
+                        // As colunas ficam com 20 dp até a borda, como na referência.
+                        Modifier.padding(start = if (i % 2 == 0) 20.dp else 0.dp, end = if (i % 2 == 1) 20.dp else 0.dp),
+                        onClick = {
+                            topic.lessonId?.let(actions.onOpenLesson)
+                                ?: actions.onPractice(Route.AlphabetTrack(language.code, language.name, language.tutorName))
+                        },
+                    )
+                }
             }
         }
 
@@ -196,37 +206,73 @@ private fun HomeHeader(content: HomeContent, onChangeLanguage: () -> Unit, onSta
     }
 }
 
+/** O que se usa todo dia, além da conversa: revisar, o baralho, a biblioteca e o teste. */
 @Composable
-private fun StreakPill(days: Int) {
-    Text(
-        "🔥 $days",
-        style = MaterialTheme.typography.titleMedium,
-        color = if (days > 0) SotaqueColors.Floresta else SotaqueColors.InkMuted,
-        modifier = Modifier
-            .background(if (days > 0) SotaqueColors.Mostarda else SotaqueColors.SurfaceSunk, CircleShape)
-            .padding(start = 10.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
-    )
+private fun Shortcuts(content: HomeContent, actions: HomeActions) {
+    val language = content.language
+    val shortcuts = buildList {
+        add(Triple("Revisão geral", Res.drawable.ic_flame, Route.ReviewAll as Route))
+        add(Triple("Meus cartões", Res.drawable.ic_vocab, Route.Deck(language.code, language.name)))
+        if (language.writingSystem == "different_alphabet") {
+            add(Triple(if (language.code == "ar") "Ver o alfabeto" else "Ver caracteres", Res.drawable.ic_school, Route.Library(language.code, language.name)))
+        }
+        add(Triple("Testar meu nível", Res.drawable.ic_science, Route.Placement(language.code, language.name)))
+    }
+    FlowRow(
+        Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        maxItemsInEachRow = 2,
+    ) {
+        shortcuts.forEach { (label, icon, route) ->
+            Row(
+                Modifier
+                    .weight(1f)
+                    .tappable { actions.onPractice(route) }
+                    .solidEdge(SotaqueColors.MostardaEdge, 16.dp)
+                    .background(SotaqueColors.MostardaSoft, MaterialTheme.shapes.medium)
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PixelImage(icon, 28.dp)
+                Text(label, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
 }
 
-/** Um cartão de tópico: lição do catálogo ou, em idioma de outra escrita, a trilha do alfabeto. */
-internal data class Topic(val title: String, val meta: String, val lessonId: Int?, val art: DrawableResource?, val glyphs: String?)
+/** Um cartão de tópico: lição do catálogo ou a trilha de letras, caracteres ou sons. */
+internal data class Topic(
+    val title: String,
+    val meta: String,
+    val lessonId: Int?,
+    val art: DrawableResource?,
+    val glyphs: String?,
+    val section: String = "Frases",
+)
+
+private const val TRAIL = "Alfabeto e sons"
 
 internal fun topics(content: HomeContent): List<Topic> = buildList {
-    if (content.language.writingSystem == "different_alphabet") {
-        val arabic = content.language.code == "ar"
-        add(
-            Topic(
-                if (arabic) "Alfabeto" else "Caracteres",
-                if (arabic) "3 letras por lição" else "3 caracteres por lição",
-                lessonId = null,
-                art = null,
-                glyphs = if (arabic) "ا ب" else "你好",
-            ),
-        )
-    }
-    content.lessons.forEach { lesson ->
-        val saved = content.progress[lesson.id]?.let { " · ${it.saved} de ${it.total} salvas" }.orEmpty()
-        add(Topic(lesson.title, lesson.level + saved, lesson.id, lessonIcon(lesson.slug), glyphs = null))
+    add(
+        when (content.language.code) {
+            "ar" -> Topic("Alfabeto", "3 letras por lição", null, null, "ا ب", TRAIL)
+            "zh" -> Topic("Caracteres", "3 caracteres por lição", null, null, "你好", TRAIL)
+            else -> Topic("Sons e letras", "como se lê", null, Res.drawable.ic_sound, null, TRAIL)
+        },
+    )
+    val kinds = listOf("phrases" to "Frases", "vocabulary" to "Vocabulário", "grammar" to "Gramática")
+    kinds.forEach { (kind, section) ->
+        content.lessons.filter { it.kind == kind }.forEach { lesson ->
+            val saved = content.progress[lesson.id]?.let { " · ${it.saved} de ${it.total} salvas" }.orEmpty()
+            val art = when (kind) {
+                "vocabulary" -> Res.drawable.ic_vocab
+                "grammar" -> Res.drawable.ic_grammar
+                else -> lessonIcon(lesson.slug)
+            }
+            add(Topic(lesson.title, lesson.level + saved, lesson.id, art, null, section))
+        }
     }
 }
 
@@ -234,10 +280,10 @@ internal fun topics(content: HomeContent): List<Topic> = buildList {
 private fun TopicCard(topic: Topic, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier
+            .tappable(onClick = onClick)
             .solidEdge(SotaqueColors.Line, 28.dp, depth = 2.dp)
             .background(SotaqueColors.Surface, MaterialTheme.shapes.large)
             .border(1.dp, SotaqueColors.Line, MaterialTheme.shapes.large)
-            .clickable(onClick = onClick)
             .padding(16.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

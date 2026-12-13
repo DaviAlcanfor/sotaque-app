@@ -39,6 +39,13 @@ class MainActivity : ComponentActivity() {
     // Sem a permissão o Android só não mostra o aviso; o resto do app segue igual.
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
+    private var effects: AndroidEffects? = null
+
+    override fun onDestroy() {
+        effects?.release()
+        super.onDestroy()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -47,7 +54,8 @@ class MainActivity : ComponentActivity() {
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
 
-        val config = AppConfig(BuildConfig.API_BASE_URL, PreferencesSessionStore(applicationContext), ::pushToken, googleSignIn())
+        val sounds = AndroidEffects(applicationContext).also { effects = it }
+        val config = AppConfig(BuildConfig.API_BASE_URL, PreferencesSessionStore(applicationContext), ::pushToken, googleSignIn(), sounds)
         setContent { App(config) }
     }
 }

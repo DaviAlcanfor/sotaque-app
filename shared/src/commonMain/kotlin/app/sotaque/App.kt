@@ -1,5 +1,23 @@
 package app.sotaque
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.runtime.CompositionLocalProvider
+import app.sotaque.core.Effects
+import app.sotaque.core.LocalEffects
+import app.sotaque.core.NoEffects
+import app.sotaque.feature.builder.BuilderScreen
+import app.sotaque.feature.builder.BuilderViewModel
+import app.sotaque.feature.deck.DeckScreen
+import app.sotaque.feature.deck.DeckViewModel
+import app.sotaque.feature.lesson.LessonActions
+import app.sotaque.feature.library.LibraryScreen
+import app.sotaque.feature.library.LibraryViewModel
+import app.sotaque.feature.placement.PlacementScreen
+import app.sotaque.feature.placement.PlacementViewModel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +80,8 @@ class AppConfig(
     val pushToken: suspend () -> String? = { null },
     /** Login com Google; `null` esconde o botão (sem client ID, ou no iPhone). */
     val googleSignIn: (suspend () -> GoogleCredential?)? = null,
+    /** Sons e voz do aparelho. */
+    val effects: Effects = NoEffects,
 )
 
 @Composable
@@ -83,8 +103,17 @@ fun App(config: AppConfig) {
     } == true
 
     SotaqueTheme {
+        CompositionLocalProvider(LocalEffects provides config.effects) {
         StatusBarIcons(light = darkTop)
-        NavHost(navController, startDestination = Route.Start) {
+        // A tela nova entra deslizando de leve; ao voltar, faz o caminho contrário.
+        NavHost(
+            navController,
+            startDestination = Route.Start,
+            enterTransition = { slideInHorizontally(tween(260)) { it / 5 } + fadeIn(tween(260)) },
+            exitTransition = { fadeOut(tween(160)) },
+            popEnterTransition = { slideInHorizontally(tween(260)) { -it / 5 } + fadeIn(tween(260)) },
+            popExitTransition = { slideOutHorizontally(tween(200)) { it / 5 } + fadeOut(tween(160)) },
+        ) {
             composable<Route.Start> {
                 StartScreen(viewModel { StartViewModel(api) }, onResolved = navController::replaceAll)
             }
@@ -113,7 +142,43 @@ fun App(config: AppConfig) {
             }
             composable<Route.LessonDetail> { entry ->
                 val id = entry.toRoute<Route.LessonDetail>().lessonId
-                LessonScreen(viewModel { LessonViewModel(api, id) }, onBack = navController::popBackStack)
+                LessonScreen(
+                    viewModel { LessonViewModel(api, id) },
+                    LessonActions(
+                        onBack = navController::popBackStack,
+                        onQuiz = { code, expression -> navController.navigate(Route.Quiz(code, id, expression)) },
+                        onBuild = { navController.navigate(Route.Builder(id)) },
+                    ),
+                )
+            }
+            composable<Route.Builder> { entry ->
+                val id = entry.toRoute<Route.Builder>().lessonId
+                BuilderScreen(viewModel { BuilderViewModel(api, id) }, onClose = navController::popBackStack)
+            }
+            composable<Route.Deck> { entry ->
+                val route = entry.toRoute<Route.Deck>()
+                DeckScreen(viewModel { DeckViewModel(api, route.languageCode) }, route.languageCode, route.languageName, onBack = navController::popBackStack)
+            }
+            composable<Route.Library> { entry ->
+                val route = entry.toRoute<Route.Library>()
+                LibraryScreen(viewModel { LibraryViewModel(api, route.languageCode) }, route.languageCode, route.languageName, onBack = navController::popBackStack)
+            }
+            composable<Route.Placement> { entry ->
+                val route = entry.toRoute<Route.Placement>()
+                PlacementScreen(
+                    viewModel { PlacementViewModel(api, route.languageCode) },
+                    route.languageName,
+                    onClose = navController::popBackStack,
+                    onDone = { navController.replaceAll(Route.Home(route.languageCode)) },
+                )
+            }
+            composable<Route.ReviewAll> {
+                ReviewScreen(
+                    viewModel { ReviewViewModel(api, null) },
+                    onClose = navController::popBackStack,
+                    onQuiz = null,
+                    onLoggedOut = { navController.replaceAll(Route.Login) },
+                )
             }
             composable<Route.Chat> { entry ->
                 val header = entry.toRoute<Route.Chat>()
@@ -144,9 +209,9 @@ fun App(config: AppConfig) {
                 )
             }
             composable<Route.Quiz> { entry ->
-                val code = entry.toRoute<Route.Quiz>().languageCode
+                val route = entry.toRoute<Route.Quiz>()
                 QuizScreen(
-                    viewModel { QuizViewModel(api, code) },
+                    viewModel { QuizViewModel(api, route.languageCode, route.lessonId, route.expressionId) },
                     onClose = navController::popBackStack,
                     onLoggedOut = { navController.replaceAll(Route.Login) },
                 )
@@ -217,6 +282,7 @@ fun App(config: AppConfig) {
                     onLoggedOut = { navController.replaceAll(Route.Login) },
                 )
             }
+        }
         }
     }
 }

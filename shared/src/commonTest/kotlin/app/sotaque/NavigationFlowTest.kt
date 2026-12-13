@@ -63,7 +63,6 @@ class NavigationFlowTest {
         viewModel.state.first { it.languages is Loadable.Loaded }
 
         viewModel.onSelectLanguage("ar")
-        viewModel.onSelectLevel("A2")
         viewModel.onConfirm()
 
         assertEquals(Route.Home("ar"), viewModel.state.first { it.destination != null }.destination)

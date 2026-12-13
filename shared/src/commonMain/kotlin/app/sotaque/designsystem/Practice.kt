@@ -1,5 +1,7 @@
 package app.sotaque.designsystem
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -48,7 +51,8 @@ fun ExerciseBar(onClose: () -> Unit, counter: String, progress: Float? = null) {
 @Composable
 fun ProgressTrack(fraction: Float, modifier: Modifier = Modifier, color: Color = SotaqueColors.Folha, track: Color = SotaqueColors.SurfaceSunk) {
     Box(modifier.fillMaxWidth().height(10.dp).background(track, MaterialTheme.shapes.extraLarge)) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(10.dp).background(color, MaterialTheme.shapes.extraLarge))
+        val width by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(450))
+        Box(Modifier.fillMaxWidth(width).height(10.dp).background(color, MaterialTheme.shapes.extraLarge))
     }
 }
 

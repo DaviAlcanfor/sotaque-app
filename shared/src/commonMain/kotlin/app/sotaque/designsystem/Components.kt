@@ -1,6 +1,12 @@
 package app.sotaque.designsystem
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +26,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,7 +39,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.sotaque.core.LocalEffects
+import app.sotaque.core.Sfx
 import app.sotaque.resources.Res
+import app.sotaque.resources.ic_flame
+import app.sotaque.resources.ic_sound
 import app.sotaque.resources.tico
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.imageResource
@@ -58,17 +71,71 @@ fun SqButton(
         ButtonKind.Secondary -> Triple(SotaqueColors.Surface, SotaqueColors.Ink, SotaqueColors.Line)
     }
 
+    val effects = LocalEffects.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    // O botão "afunda" na borda enquanto o dedo está nele.
+    val lift by animateDpAsState(if (pressed) 0.dp else (-4).dp)
+
     Box(modifier.background(if (enabled) edge else Color.Transparent, MaterialTheme.shapes.medium)) {
         Button(
-            onClick = onClick,
+            onClick = {
+                effects.play(Sfx.Tap)
+                onClick()
+            },
             enabled = enabled,
+            interactionSource = interaction,
             shape = MaterialTheme.shapes.medium,
             colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).offset(y = (-4).dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).offset(y = lift),
         ) {
             Text(text, style = MaterialTheme.typography.labelLarge)
         }
     }
+}
+
+/** Toque em cartão ou pecinha: encolhe um pouco, faz o som e chama [onClick]. */
+@Composable
+fun Modifier.tappable(enabled: Boolean = true, sound: Sfx? = Sfx.Tap, onClick: () -> Unit): Modifier {
+    val effects = LocalEffects.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) .95f else 1f, spring(dampingRatio = .5f, stiffness = 700f))
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }.clickable(interactionSource = interaction, indication = null, enabled = enabled) {
+        sound?.let(effects::play)
+        onClick()
+    }
+}
+
+/** A sequência de dias, com a chama do próprio app. */
+@Composable
+fun StreakPill(days: Int) {
+    Row(
+        Modifier
+            .background(if (days > 0) SotaqueColors.Mostarda else SotaqueColors.SurfaceSunk, CircleShape)
+            .padding(start = 10.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        PixelImage(Res.drawable.ic_flame, 22.dp)
+        Text("$days", style = MaterialTheme.typography.titleMedium, color = if (days > 0) SotaqueColors.Floresta else SotaqueColors.InkMuted)
+    }
+}
+
+/** Botão redondo de ouvir: lê o texto com a voz do aparelho. */
+@Composable
+fun SpeakButton(text: String, languageCode: String, modifier: Modifier = Modifier) {
+    val effects = LocalEffects.current
+    Box(
+        modifier
+            .size(44.dp)
+            .tappable(sound = null) { effects.speak(text, languageCode) }
+            .background(SotaqueColors.MostardaSoft, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) { PixelImage(Res.drawable.ic_sound, 26.dp) }
 }
 
 /** Pixel art sem suavização: cada pixel do sprite vira um bloco nítido. */

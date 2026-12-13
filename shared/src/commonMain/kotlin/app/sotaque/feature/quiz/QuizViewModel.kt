@@ -25,7 +25,12 @@ data class QuizRound(
     val finished: Boolean get() = index >= questions.size
 }
 
-class QuizViewModel(private val api: CoreApi, private val languageCode: String) : ViewModel() {
+class QuizViewModel(
+    private val api: CoreApi,
+    private val languageCode: String,
+    private val lessonId: Int? = null,
+    private val expressionId: Int? = null,
+) : ViewModel() {
 
     private val _state = MutableStateFlow<Loadable<QuizRound>>(Loadable.Loading)
     val state: StateFlow<Loadable<QuizRound>> = _state.asStateFlow()
@@ -37,7 +42,11 @@ class QuizViewModel(private val api: CoreApi, private val languageCode: String) 
     fun refresh() {
         _state.value = Loadable.Loading
         viewModelScope.launch {
-            _state.value = load { QuizRound(api.quiz(languageCode)) }
+            _state.value = load {
+                // Vindo da lição: garante que ela já está guardada antes de pedir o quiz.
+                lessonId?.let { api.saveLesson(it) }
+                QuizRound(api.quiz(languageCode, lessonId, expressionId))
+            }
         }
     }
 

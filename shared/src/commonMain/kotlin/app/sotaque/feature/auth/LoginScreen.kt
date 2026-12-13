@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sotaque.core.GoogleCredential
 import app.sotaque.core.Route
 import app.sotaque.designsystem.ButtonKind
+import app.sotaque.designsystem.GoogleLogo
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.SqButton
 import app.sotaque.designsystem.TicoSays
@@ -97,6 +99,7 @@ fun LoginScreen(
                     onClick = { viewModel.onGoogle(signIn) },
                     enabled = !state.isSubmitting,
                     kind = ButtonKind.Secondary,
+                    leading = { GoogleLogo(Modifier.size(20.dp)) },
                 )
             }
             TextButton(onClick = viewModel::onToggleMode, modifier = Modifier.align(Alignment.CenterHorizontally)) {

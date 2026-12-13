@@ -18,12 +18,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -69,6 +71,7 @@ fun SqButton(
     modifier: Modifier = Modifier,
     kind: ButtonKind = ButtonKind.Primary,
     enabled: Boolean = true,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val (container, content, edge) = when (kind) {
         ButtonKind.Primary -> Triple(SotaqueColors.Floresta, SotaqueColors.Creme, SotaqueColors.FlorestaEdge)
@@ -94,6 +97,10 @@ fun SqButton(
             colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).offset(y = lift),
         ) {
+            if (leading != null) {
+                leading()
+                Spacer(Modifier.width(10.dp))
+            }
             Text(text, style = MaterialTheme.typography.labelLarge)
         }
     }

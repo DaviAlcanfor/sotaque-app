@@ -21,6 +21,17 @@ android {
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 
+    // Keystore de debug fixo: o CI cria um novo a cada build, e o Google só aceita o login
+    // se o SHA-1 do APK for o cadastrado no Firebase. Senha padrão, serve só para APK de teste.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("keystore/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

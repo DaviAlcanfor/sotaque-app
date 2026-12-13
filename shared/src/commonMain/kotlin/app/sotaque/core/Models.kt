@@ -44,6 +44,7 @@ data class Expression(
     val romanization: String,
     @SerialName("note_pt") val note: String,
     val blocks: List<Block> = emptyList(), // a frase em pedaços, quando o conteúdo tem
+    val image: String = "", // emoji do significado (vocabulário); vazio quando não há
 )
 
 /** Um pedaço da frase: a palavra, a função gramatical e o que ela quer dizer. */

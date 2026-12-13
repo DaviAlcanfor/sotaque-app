@@ -142,6 +142,15 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
             setBody(EnrollmentRequest(level))
         }.bodyOrThrow()
 
+    /** Tira o idioma do aluno: matrícula, cartões e histórico dele somem. Não tem volta. */
+    suspend fun leaveLanguage(languageCode: String) {
+        val response = http.delete("api/v1/me/languages/$languageCode") { withSession() }
+        when {
+            response.status == HttpStatusCode.Unauthorized -> throw ApiError.Unauthorized()
+            !response.status.isSuccess() -> throw ApiError.Rejected("Não deu para tirar o idioma. Tente de novo.")
+        }
+    }
+
     suspend fun languages(): List<Language> = http.get("api/v1/catalog/languages").bodyOrThrow()
 
     suspend fun lessons(languageCode: String): List<LessonSummary> =

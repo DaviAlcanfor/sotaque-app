@@ -12,11 +12,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,11 +30,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.sotaque.core.LocalEffects
 import app.sotaque.core.Loadable
+import app.sotaque.core.LocalEffects
 import app.sotaque.core.Me
 import app.sotaque.core.Route
 import app.sotaque.core.tabRoute
@@ -53,6 +60,8 @@ data class ProfileActions(
     val onAboutYou: () -> Unit,
     val onProgress: () -> Unit,
     val onConnectChat: () -> Unit,
+    /** Depois de tirar um idioma: o perfil novo, para o app levar ao idioma que sobrou (ou à escolha). */
+    val onLanguageRemoved: (Me) -> Unit,
     val onTab: (Route) -> Unit,
     val onLoggedOut: () -> Unit,
 )
@@ -75,7 +84,17 @@ fun ProfileScreen(viewModel: ProfileViewModel, header: Route.Profile, actions: P
                 } else {
                     ErrorScreen(content.message, viewModel::refresh)
                 }
-                is Loadable.Loaded -> ProfileContent(content.value, header, actions, onLogOut = { viewModel.logOut(actions.onLoggedOut) })
+                is Loadable.Loaded -> {
+                    val names by viewModel.names.collectAsStateWithLifecycle()
+                    val leaveError by viewModel.leaveError.collectAsStateWithLifecycle()
+                    ProfileContent(
+                        content.value,
+                        header,
+                        actions,
+                        languages = LanguageList(names, leaveError) { code -> viewModel.leave(code, actions.onLanguageRemoved) },
+                        onLogOut = { viewModel.logOut(actions.onLoggedOut) },
+                    )
+                }
             }
         }
         TabBar(Tab.Perfil, onSelect = { tab ->
@@ -85,9 +104,9 @@ fun ProfileScreen(viewModel: ProfileViewModel, header: Route.Profile, actions: P
 }
 
 @Composable
-private fun ProfileContent(me: Me, header: Route.Profile, actions: ProfileActions, onLogOut: () -> Unit) {
+private fun ProfileContent(me: Me, header: Route.Profile, actions: ProfileActions, languages: LanguageList, onLogOut: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 16.dp, vertical = 20.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 16.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -121,10 +140,71 @@ private fun ProfileContent(me: Me, header: Route.Profile, actions: ProfileAction
             )
         }
 
+        if (LocalEffects.current.reduceMotion) AnimationsOffNotice()
+
+        if (me.enrollments.isNotEmpty()) YourLanguages(me, languages)
+
         if (me.email.isNotBlank()) {
             Text("Conta: ${me.email}", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
         }
         SqButton("Sair", onLogOut, kind = ButtonKind.Secondary)
+    }
+}
+
+/** O que a lista "Seus idiomas" precisa: nomes, o erro da última tentativa e a ação de tirar. */
+private data class LanguageList(val names: Map<String, String>, val error: String?, val onLeave: (String) -> Unit)
+
+/** Cada idioma com "Tirar": some do progresso e da revisão geral, depois de confirmar. */
+@Composable
+private fun YourLanguages(me: Me, languages: LanguageList) {
+    var asking by remember { mutableStateOf<String?>(null) }
+    Card {
+        Text("Seus idiomas", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        me.enrollments.forEach { enrollment ->
+            val name = languages.names[enrollment.language] ?: enrollment.language.uppercase()
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                languageArt(enrollment.language)?.let { CircleArt(it.flag, 28.dp, pixelated = false) }
+                Text("$name · ${enrollment.level}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                TextButton(onClick = { asking = enrollment.language }, modifier = Modifier.semantics { contentDescription = "Tirar $name" }) {
+                    Text("Tirar", color = SotaqueColors.Danger)
+                }
+            }
+        }
+        languages.error?.let { Text(it, color = SotaqueColors.Danger, style = MaterialTheme.typography.labelMedium) }
+    }
+
+    asking?.let { code ->
+        val name = languages.names[code] ?: code.uppercase()
+        AlertDialog(
+            onDismissRequest = { asking = null },
+            title = { Text("Tirar $name?") },
+            text = { Text("Seus cartões, sua sequência e o histórico de $name somem, e ele sai da revisão geral. Isso não tem volta.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    asking = null
+                    languages.onLeave(code)
+                }) { Text("Tirar $name", color = SotaqueColors.Danger) }
+            },
+            dismissButton = { TextButton(onClick = { asking = null }) { Text("Cancelar", color = SotaqueColors.Ink) } },
+            containerColor = SotaqueColors.Surface,
+        )
+    }
+}
+
+/** O Android está com as animações desligadas: o app segue o sistema, então avisa onde ligar. */
+@Composable
+private fun AnimationsOffNotice() {
+    Column(
+        Modifier.fillMaxWidth().background(SotaqueColors.MostardaSoft, MaterialTheme.shapes.medium).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text("As animações estão desligadas no seu Android", style = MaterialTheme.typography.labelLarge)
+        Text(
+            "O app segue o ajuste do sistema. Para ligar: Configurações › Acessibilidade › Remover animações (desligue), " +
+                "ou Opções do desenvolvedor › Escala de duração da animação em 1x.",
+            style = MaterialTheme.typography.labelMedium,
+            color = SotaqueColors.InkMuted,
+        )
     }
 }
 

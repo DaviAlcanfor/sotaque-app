@@ -40,6 +40,7 @@ import androidx.navigation.toRoute
 import app.sotaque.core.CoreApi
 import app.sotaque.core.GoogleCredential
 import app.sotaque.core.Route
+import app.sotaque.core.destinationFor
 import app.sotaque.core.SessionStore
 import app.sotaque.core.sotaqueHttpClient
 import app.sotaque.designsystem.SotaqueTheme
@@ -291,6 +292,10 @@ fun App(config: AppConfig) {
                         onReminders = { navController.navigate(Route.Reminders) },
                         onAboutYou = { navController.navigate(Route.AboutYou(header.languageCode, fromProfile = true)) },
                         onConnectChat = { navController.navigate(Route.ConnectChat) },
+                        onLanguageRemoved = { me ->
+                            // Tirou o idioma em que estava: vai para o que sobrou, ou para a escolha de idioma.
+                            if (me.enrollments.none { it.language == header.languageCode }) navController.replaceAll(destinationFor(me))
+                        },
                         onTab = navController::openTab,
                         onLoggedOut = { navController.replaceAll(Route.Login) },
                     ),

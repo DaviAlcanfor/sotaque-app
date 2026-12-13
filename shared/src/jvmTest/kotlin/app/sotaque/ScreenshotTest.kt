@@ -76,6 +76,17 @@ class ScreenshotTest {
         val server = Lessons.vocabulary()
         val flow = LessonFlowViewModel(server.api, 7)
         shoot("10-vocabulario-conhecer") { LessonFlowScreen(flow, parts(server), onClose = {}, onNextLesson = {}) }
+
+        val gender = LessonFlowViewModel(server.api, 7)
+        shoot("11-vocabulario-genero", before = { repeat(3) { gender.next() } }) { LessonFlowScreen(gender, parts(server), onClose = {}, onNextLesson = {}) }
+
+        val picked = LessonFlowViewModel(server.api, 7)
+        shoot("12-vocabulario-genero-errou", before = { repeat(3) { picked.next() }; picked.pickGender(masculine = false) }) {
+            LessonFlowScreen(picked, parts(server), onClose = {}, onNextLesson = {})
+        }
+
+        val done = LessonFlowViewModel(server.api, 7)
+        shoot("13-vocabulario-fim", before = { done.finish() }) { LessonFlowScreen(done, parts(server), onClose = {}, onNextLesson = {}) }
     }
 
     @Test
@@ -87,8 +98,18 @@ class ScreenshotTest {
         val builder = BuilderViewModel(server.api, 7, kotlin.random.Random(1))
         shoot("21-frases-montar") { BuilderScreen(builder, onClose = {}, onFinished = {}, finishLabel = "Continuar") }
 
+        val half = BuilderViewModel(server.api, 7, kotlin.random.Random(1))
+        shoot("22-frases-montar-meio", before = { half.state.value.let { it as? app.sotaque.core.Loadable.Loaded }?.value?.tray?.take(2)?.forEach(half::add) }) {
+            BuilderScreen(half, onClose = {}, onFinished = {}, finishLabel = "Continuar")
+        }
+
+        val wrong = BuilderViewModel(server.api, 7, kotlin.random.Random(1))
+        shoot("23-frases-montar-errou", before = { (wrong.state.value as? app.sotaque.core.Loadable.Loaded)?.value?.tray?.forEach(wrong::add); wrong.check() }) {
+            BuilderScreen(wrong, onClose = {}, onFinished = {}, finishLabel = "Continuar")
+        }
+
         val done = LessonFlowViewModel(server.api, 7)
-        shoot("22-frases-fim", before = { done.finish() }) { LessonFlowScreen(done, parts(server), onClose = {}, onNextLesson = {}) }
+        shoot("24-frases-fim", before = { done.finish() }) { LessonFlowScreen(done, parts(server), onClose = {}, onNextLesson = {}) }
     }
 
     private fun parts(server: FakeServer) = LessonParts(
@@ -114,22 +135,22 @@ private object Lessons {
         )
     }
 
-    private fun expression(id: Int, text: String, translation: String, note: String = "") =
-        """{"id": $id, "text": "$text", "translation_pt": "$translation", "romanization": "", "note_pt": "$note"}"""
+    private fun expression(id: Int, text: String, translation: String, note: String = "", image: String = "") =
+        """{"id": $id, "text": "$text", "translation_pt": "$translation", "romanization": "", "note_pt": "$note", "image": "$image"}"""
 
     fun vocabulary() = server(
         "vocab-comida", "Comida e bebida", "vocabulary",
         listOf(
-            expression(1, "le pain", "o pão", "Masculino: le."),
-            expression(2, "la pomme", "a maçã"),
-            expression(3, "le fromage", "o queijo"),
+            expression(1, "le pain", "o pão", image = "🥖"),
+            expression(2, "la pomme", "a maçã", image = "🍎"),
+            expression(3, "le fromage", "o queijo", image = "🧀"),
         ).joinToString(),
     )
 
     fun phrases() = server(
         "na-padaria", "Na padaria", "phrases",
         listOf(
-            expression(1, "Bonjour, madame !", "Bom dia, senhora!"),
+            expression(1, "Bonjour, madame, comment allez-vous ?", "Bom dia, senhora, como vai?"),
             expression(2, "Je voudrais une baguette, s'il vous plaît.", "Eu queria uma baguete, por favor.", "Je voudrais é o jeito educado de pedir."),
             expression(3, "C'est combien ?", "Quanto é?"),
         ).joinToString(),

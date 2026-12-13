@@ -7,15 +7,19 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -95,7 +99,8 @@ fun Celebration(modifier: Modifier = Modifier) {
 
 /**
  * Tela de fim de lição, igual para frases e alfabeto: festa, o que entrou na revisão e para onde ir.
- * O som de "completou" toca uma vez ao abrir.
+ * [content] mostra o resumo (palavras, acertos) entre a mensagem e os botões, que ficam presos
+ * embaixo. O som de "completou" toca uma vez ao abrir.
  */
 @Composable
 fun FinishScreen(
@@ -106,18 +111,40 @@ fun FinishScreen(
     modifier: Modifier = Modifier,
     secondaryLabel: String? = null,
     onSecondary: () -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val effects = LocalEffects.current
     LaunchedEffect(Unit) { effects.play(Sfx.Complete) }
+    Column(modifier.fillMaxSize().background(SotaqueColors.Background).statusBarsPadding().navigationBarsPadding()) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Celebration()
+            Text(title, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+            Text(message, style = MaterialTheme.typography.bodyLarge, color = SotaqueColors.InkMuted, textAlign = TextAlign.Center)
+            content()
+        }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SqButton(primaryLabel, onPrimary, kind = ButtonKind.Accent)
+            if (secondaryLabel != null) SqButton(secondaryLabel, onSecondary, kind = ButtonKind.Secondary)
+        }
+    }
+}
+
+/** Um número grande com legenda, para o resumo do fim ("5 / palavras novas"). */
+@Composable
+fun StatTile(value: String, label: String, modifier: Modifier = Modifier) {
     Column(
-        modifier.fillMaxSize().background(SotaqueColors.Background).statusBarsPadding().navigationBarsPadding().padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        modifier
+            .background(SotaqueColors.Surface, MaterialTheme.shapes.large)
+            .border(2.dp, SotaqueColors.Line, MaterialTheme.shapes.large)
+            .padding(vertical = 14.dp, horizontal = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Celebration()
-        Text(title, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
-        Text(message, style = MaterialTheme.typography.bodyLarge, color = SotaqueColors.InkMuted, textAlign = TextAlign.Center)
-        SqButton(primaryLabel, onPrimary, kind = ButtonKind.Accent)
-        if (secondaryLabel != null) SqButton(secondaryLabel, onSecondary, kind = ButtonKind.Secondary)
+        Text(value, style = MaterialTheme.typography.headlineSmall, color = SotaqueColors.Floresta)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted, textAlign = TextAlign.Center)
     }
 }

@@ -82,6 +82,10 @@ sealed interface Route {
     @Serializable
     data class AboutYou(val languageCode: String, val fromProfile: Boolean) : Route
 
+    /** "Do que você curte": vocabulário dos interesses e criadores, músicas, séries e filmes. */
+    @Serializable
+    data class Discover(val languageCode: String, val languageName: String) : Route
+
     @Serializable
     data class Profile(val languageCode: String, val languageName: String, val tutorName: String, val level: String) : Route
 }

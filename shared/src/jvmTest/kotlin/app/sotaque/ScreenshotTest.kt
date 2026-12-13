@@ -145,6 +145,13 @@ class ScreenshotTest {
     }
 
     @Test
+    fun discover() {
+        val viewModel = app.sotaque.feature.discover.DiscoverViewModel(discoverServer().api, "fr")
+        val actions = app.sotaque.feature.discover.DiscoverActions({}, {}, {}, {})
+        shoot("60-do-que-voce-curte") { app.sotaque.feature.discover.DiscoverScreen(viewModel, "Francês", actions) }
+    }
+
+    @Test
     fun recordButton() = shoot("50-gravar") {
         androidx.compose.foundation.layout.Column(
             Modifier.fillMaxSize(),

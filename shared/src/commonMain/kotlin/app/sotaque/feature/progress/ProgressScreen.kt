@@ -21,6 +21,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -39,6 +41,7 @@ import app.sotaque.designsystem.LoadingScreen
 import app.sotaque.designsystem.ProgressTrack
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.Tab
+import app.sotaque.designsystem.StreakPill
 import app.sotaque.designsystem.TabBar
 import app.sotaque.designsystem.TicoSays
 import app.sotaque.designsystem.languageArt
@@ -132,7 +135,12 @@ private fun Week(progress: Progress) {
     ) {
         progress.week.forEachIndexed { i, day ->
             val today = i == progress.week.lastIndex
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val spoken = "${if (today) "Hoje" else weekdayName(day.weekday)}: ${if (day.activities > 0) "estudou" else "sem estudo"}"
+            Column(
+                Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = spoken },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Box(
                     Modifier
                         .size(32.dp)
@@ -158,18 +166,6 @@ private fun Modifier.dashedCircle(color: Color): Modifier = drawBehind {
         color,
         radius = size.minDimension / 2 - stroke / 2,
         style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
-    )
-}
-
-@Composable
-private fun StreakPill(days: Int) {
-    Text(
-        "🔥 $days",
-        style = MaterialTheme.typography.titleMedium,
-        color = SotaqueColors.Floresta,
-        modifier = Modifier
-            .background(if (days > 0) SotaqueColors.Mostarda else SotaqueColors.SurfaceSunk, CircleShape)
-            .padding(start = 10.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
     )
 }
 

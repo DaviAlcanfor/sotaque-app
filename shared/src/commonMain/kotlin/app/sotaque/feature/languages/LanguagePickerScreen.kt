@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,10 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.sotaque.core.CefrLevels
 import app.sotaque.core.Language
 import app.sotaque.core.Loadable
 import app.sotaque.core.Route
+import app.sotaque.designsystem.ButtonKind
 import app.sotaque.designsystem.CircleArt
 import app.sotaque.designsystem.ErrorScreen
 import app.sotaque.designsystem.LoadingScreen
@@ -71,23 +69,8 @@ private fun LanguagePickerContent(state: LanguagePickerUiState, languages: List<
             }
         }
 
-        Text("Seu nível", style = MaterialTheme.typography.labelMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CefrLevels.forEach { level ->
-                FilterChip(
-                    selected = level == state.level,
-                    onClick = { viewModel.onSelectLevel(level) },
-                    label = { Text(level) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = SotaqueColors.Floresta,
-                        selectedLabelColor = SotaqueColors.Creme,
-                    ),
-                )
-            }
-        }
-
         Text(
-            "Do A1 ao B2. Chinês e árabe começam pela trilha do alfabeto. Dá para trocar depois na tela inicial.",
+            "Já sabe um pouco? O teste (leitura, vocabulário, escrita e pronúncia) acha o seu nível.",
             style = MaterialTheme.typography.labelMedium,
             color = SotaqueColors.InkMuted,
         )
@@ -96,8 +79,14 @@ private fun LanguagePickerContent(state: LanguagePickerUiState, languages: List<
 
         SqButton(
             text = state.selectedLanguage?.let { "Continuar com ${it.tutorName}" } ?: "Continuar",
-            onClick = viewModel::onConfirm,
+            onClick = { viewModel.onConfirm() },
             enabled = state.selectedCode != null && !state.isSaving,
+        )
+        SqButton(
+            "Fazer o teste de nivelamento",
+            onClick = { viewModel.onConfirm(test = true) },
+            enabled = state.selectedCode != null && !state.isSaving,
+            kind = ButtonKind.Secondary,
         )
     }
 }

@@ -1,5 +1,9 @@
 package app.sotaque.designsystem
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -38,7 +43,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun ExerciseBar(onClose: () -> Unit, counter: String, progress: Float? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = onClose) { Text("✕", color = SotaqueColors.Ink, style = MaterialTheme.typography.titleMedium) }
+        TextButton(onClick = onClose, modifier = Modifier.semantics { contentDescription = "Fechar" }) { Text("✕", color = SotaqueColors.Ink, style = MaterialTheme.typography.titleMedium) }
         Box(Modifier.weight(1f)) { progress?.let { ProgressTrack(it) } }
         Text(counter, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted, modifier = Modifier.padding(end = 8.dp))
     }
@@ -46,9 +51,10 @@ fun ExerciseBar(onClose: () -> Unit, counter: String, progress: Float? = null) {
 
 /** Barra de progresso do design system: trilho afundado, preenchimento sólido. */
 @Composable
-fun ProgressTrack(fraction: Float, modifier: Modifier = Modifier, color: Color = SotaqueColors.Folha, track: Color = SotaqueColors.SurfaceSunk) {
+fun ProgressTrack(fraction: Float, modifier: Modifier = Modifier, color: Color = SotaqueColors.Success, track: Color = SotaqueColors.SurfaceSunk) {
     Box(modifier.fillMaxWidth().height(10.dp).background(track, MaterialTheme.shapes.extraLarge)) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(10.dp).background(color, MaterialTheme.shapes.extraLarge))
+        val width by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(450))
+        Box(Modifier.fillMaxWidth(width).height(10.dp).background(color, MaterialTheme.shapes.extraLarge))
     }
 }
 
@@ -81,7 +87,7 @@ fun CorrectionCard(was: String, now: String, why: String, modifier: Modifier = M
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("✏️ Correção", style = MaterialTheme.typography.labelMedium)
+        Text("Correção", style = MaterialTheme.typography.labelMedium)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 was,

@@ -29,20 +29,52 @@ data class ReviewSession(
     val progress: Float get() = if (total == 0) 1f else answered / total.toFloat()
 }
 
-class ReviewViewModel(private val api: CoreApi, private val languageCode: String) : ViewModel() {
+/** Um idioma no filtro da revisão. */
+data class ReviewLanguage(val code: String, val name: String)
+
+/** Revisão única: sem filtro (nulo), mostra os cartões de todos os idiomas juntos. */
+class ReviewViewModel(private val api: CoreApi, initialLanguage: String?) : ViewModel() {
+
+    private val _language = MutableStateFlow(initialLanguage)
+
+    /** Idioma do filtro; nulo quer dizer todos os idiomas. */
+    val language: StateFlow<String?> = _language.asStateFlow()
+
+    private val _languages = MutableStateFlow<List<ReviewLanguage>>(emptyList())
+
+    /** Os idiomas em que o aluno está matriculado, para montar o filtro. */
+    val languages: StateFlow<List<ReviewLanguage>> = _languages.asStateFlow()
 
     private val _state = MutableStateFlow<Loadable<ReviewSession>>(Loadable.Loading)
     val state: StateFlow<Loadable<ReviewSession>> = _state.asStateFlow()
 
     init {
         refresh()
+        viewModelScope.launch {
+            // Sem a lista de idiomas o filtro some, mas a revisão continua funcionando.
+            _languages.value = runCatching { enrolledLanguages() }.getOrDefault(emptyList())
+        }
+    }
+
+    private suspend fun due() = _language.value?.let { api.dueReviews(it) } ?: api.allDueReviews()
+
+    private suspend fun enrolledLanguages(): List<ReviewLanguage> {
+        val mine = api.me().enrollments.map { it.language }.toSet()
+        return api.languages().filter { it.code in mine }.map { ReviewLanguage(it.code, it.name) }
     }
 
     fun refresh() {
         _state.value = Loadable.Loading
         viewModelScope.launch {
-            _state.value = load { api.dueReviews(languageCode).let { ReviewSession(it.cards, it.dueTotal) } }
+            _state.value = load { due().let { ReviewSession(it.cards, it.dueTotal) } }
         }
+    }
+
+    /** Troca o filtro e busca de novo; escolher o mesmo idioma não faz nada. */
+    fun selectLanguage(code: String?) {
+        if (code == _language.value) return
+        _language.value = code
+        refresh()
     }
 
     fun flip() = updateSession { it.copy(flipped = !it.flipped) }
@@ -67,7 +99,7 @@ class ReviewViewModel(private val api: CoreApi, private val languageCode: String
 
         _state.value = if (batchDone) {
             // Os respondidos já não vencem hoje: a próxima chamada traz só o que falta.
-            load { next.copy(cards = api.dueReviews(languageCode).cards, index = 0) }
+            load { next.copy(cards = due().cards, index = 0) }
         } else {
             Loadable.Loaded(next)
         }

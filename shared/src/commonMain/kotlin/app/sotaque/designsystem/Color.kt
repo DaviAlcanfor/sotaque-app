@@ -15,7 +15,7 @@ object SotaqueColors {
 
     val Success = Color(0xFF2A7246)
     val SuccessSoft = Color(0xFFDCEFE0)
-    val Danger = Color(0xFFB5432A)
+    val Danger = Color(0xFFA53A23)
     val DangerSoft = Color(0xFFF8E1DA)
 
     val Background = Creme

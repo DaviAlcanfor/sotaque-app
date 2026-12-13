@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,25 +38,28 @@ import app.sotaque.core.load
 import app.sotaque.designsystem.ButtonKind
 import app.sotaque.designsystem.CircleArt
 import app.sotaque.designsystem.ErrorScreen
+import app.sotaque.designsystem.GrammarBlocks
 import app.sotaque.designsystem.LoadingScreen
 import app.sotaque.designsystem.SotaqueColors
+import app.sotaque.designsystem.SpeakButton
 import app.sotaque.designsystem.SqButton
+import app.sotaque.designsystem.TicoSays
 import app.sotaque.designsystem.arabicFamily
 import app.sotaque.designsystem.languageArt
+import app.sotaque.designsystem.solidEdge
+import app.sotaque.designsystem.tappable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class LessonState(val lesson: Lesson, val saved: Boolean = false)
+
+/** Abrir a lição já guarda tudo dela para revisar: o aluno não precisa marcar nada. */
 class LessonViewModel(private val api: CoreApi, private val lessonId: Int) : ViewModel() {
 
-    private val _state = MutableStateFlow<Loadable<Lesson>>(Loadable.Loading)
-    val state: StateFlow<Loadable<Lesson>> = _state.asStateFlow()
-
-    /** Expressões já guardadas para revisar nesta visita (o core-api não repete o cartão). */
-    private val _saved = MutableStateFlow<Set<Int>>(emptySet())
-    val saved: StateFlow<Set<Int>> = _saved.asStateFlow()
+    private val _state = MutableStateFlow<Loadable<LessonState>>(Loadable.Loading)
+    val state: StateFlow<Loadable<LessonState>> = _state.asStateFlow()
 
     init {
         refresh()
@@ -63,42 +67,84 @@ class LessonViewModel(private val api: CoreApi, private val lessonId: Int) : Vie
 
     fun refresh() {
         _state.value = Loadable.Loading
-        viewModelScope.launch { _state.value = load { api.lesson(lessonId) } }
-    }
-
-    fun save(expressionId: Int) {
         viewModelScope.launch {
-            if (load { api.saveExpression(expressionId) } is Loadable.Loaded) _saved.update { it + expressionId }
+            val lesson = load { LessonState(api.lesson(lessonId)) }
+            _state.value = lesson
+            if (lesson !is Loadable.Loaded) return@launch
+
+            // Se guardar falhar a lição continua aberta; os cartões entram na próxima visita.
+            if (load { api.saveLesson(lessonId) } is Loadable.Loaded) {
+                _state.value = Loadable.Loaded(lesson.value.copy(saved = true))
+            }
         }
     }
 }
 
-@Composable
-fun LessonScreen(viewModel: LessonViewModel, onBack: () -> Unit) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val saved by viewModel.saved.collectAsStateWithLifecycle()
+data class LessonActions(
+    val onBack: () -> Unit,
+    /** Quiz da lição; com a expressão, ela vem primeiro. */
+    val onQuiz: (languageCode: String, expressionId: Int?) -> Unit,
+    val onBuild: () -> Unit,
+)
 
-    when (val lesson = state) {
+@Composable
+fun LessonScreen(viewModel: LessonViewModel, actions: LessonActions) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    when (val content = state) {
         Loadable.Loading -> LoadingScreen()
-        is Loadable.Failed -> ErrorScreen(lesson.message, viewModel::refresh)
-        is Loadable.Loaded -> LessonContent(lesson.value, saved, viewModel::save, onBack)
+        is Loadable.Failed -> ErrorScreen(content.message, viewModel::refresh)
+        is Loadable.Loaded -> LessonContent(content.value, actions)
     }
 }
 
 @Composable
-private fun LessonContent(lesson: Lesson, saved: Set<Int>, onSave: (Int) -> Unit, onBack: () -> Unit) {
+private fun LessonContent(state: LessonState, actions: LessonActions) {
+    val lesson = state.lesson
+    val code = lesson.language.code
     LazyColumn(
-        Modifier.fillMaxSize().background(SotaqueColors.Background).statusBarsPadding(),
+        Modifier.fillMaxSize().background(SotaqueColors.Background).statusBarsPadding().navigationBarsPadding(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { LessonHeader(lesson, onBack) }
-        items(lesson.expressions, key = { it.id }) { ExpressionCard(it, lesson.language, it.id in saved, onSave = { onSave(it.id) }) }
+        item { LessonHeader(lesson, actions.onBack) }
+
+        if (lesson.body.isNotBlank()) {
+            item {
+                Text(
+                    lesson.body,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.fillMaxWidth().background(SotaqueColors.MostardaSoft, MaterialTheme.shapes.medium).padding(16.dp),
+                )
+            }
+        }
+
         item {
-            // Entrega 2 do plano do core-api: praticar por voz com o tutor.
-            SqButton("Praticar com ${lesson.language.tutorName} (em breve)", onClick = {}, kind = ButtonKind.Accent, enabled = false)
+            TicoSays(
+                if (state.saved) "Já guardei tudo na sua revisão. Toque numa frase para treinar ela." else "Toque numa frase para treinar ela.",
+            )
+        }
+
+        items(lesson.expressions, key = { it.id }) {
+            ExpressionCard(it, lesson.language, onTap = { actions.onQuiz(code, it.id) })
+        }
+
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (lesson.expressions.any { pieces(it, code).size > 1 }) {
+                    SqButton("Montar as frases", actions.onBuild, kind = ButtonKind.Accent)
+                }
+                SqButton("Quiz desta lição", { actions.onQuiz(code, null) })
+            }
         }
     }
+}
+
+/** As pecinhas de uma frase: os blocos do conteúdo ou, sem eles, palavras (caracteres em chinês). */
+fun pieces(expression: Expression, languageCode: String): List<String> = when {
+    expression.blocks.isNotEmpty() -> expression.blocks.map { it.text }
+    languageCode == "zh" -> expression.text.filter { it.isLetterOrDigit() }.map { it.toString() }
+    else -> expression.text.split(" ").filter { word -> word.any { it.isLetterOrDigit() } }
 }
 
 @Composable
@@ -122,24 +168,31 @@ private fun LessonHeader(lesson: Lesson, onBack: () -> Unit) {
     }
 }
 
-/** Texto no idioma estudado em cima (na direção do idioma); tradução embaixo, em `ink-muted`. */
+/** A frase (em blocos, quando tem), a leitura e a tradução. Tocar leva ao quiz dela. */
 @Composable
-private fun ExpressionCard(expression: Expression, language: Language, saved: Boolean, onSave: () -> Unit) {
+private fun ExpressionCard(expression: Expression, language: Language, onTap: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
+            .tappable(onClick = onTap)
+            .solidEdge(SotaqueColors.Line, 28.dp, depth = 2.dp)
             .background(SotaqueColors.Surface, MaterialTheme.shapes.large)
             .border(1.dp, SotaqueColors.Line, MaterialTheme.shapes.large)
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        TargetText(expression.text, language)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TargetText(expression.text, language, Modifier.weight(1f))
+            SpeakButton(expression.text, language.code)
+        }
 
         if (expression.romanization.isNotBlank()) {
             Text(expression.romanization, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.Folha)
         }
 
         Text(expression.translation, style = MaterialTheme.typography.bodyMedium, color = SotaqueColors.InkMuted)
+
+        if (expression.blocks.isNotEmpty()) GrammarBlocks(expression.blocks, language.code, Modifier.fillMaxWidth())
 
         if (expression.note.isNotBlank()) {
             Text(
@@ -148,24 +201,16 @@ private fun ExpressionCard(expression: Expression, language: Language, saved: Bo
                 modifier = Modifier.background(SotaqueColors.MostardaSoft, MaterialTheme.shapes.small).padding(8.dp),
             )
         }
-
-        TextButton(onClick = onSave, enabled = !saved, modifier = Modifier.align(Alignment.End)) {
-            Text(
-                if (saved) "✓ Guardada para revisar" else "+ Guardar para revisar",
-                style = MaterialTheme.typography.labelLarge,
-                color = if (saved) SotaqueColors.Success else SotaqueColors.Ink,
-            )
-        }
     }
 }
 
 @Composable
-private fun TargetText(text: String, language: Language) {
+private fun TargetText(text: String, language: Language, modifier: Modifier = Modifier) {
     val direction = if (language.isRightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr
     val base = MaterialTheme.typography.bodyLarge.copy(fontSize = 22.sp, lineHeight = 32.sp)
     val style: TextStyle = if (language.code == "ar") base.copy(fontFamily = arabicFamily()) else base
 
     CompositionLocalProvider(LocalLayoutDirection provides direction) {
-        Text(text, style = style, modifier = Modifier.fillMaxWidth())
+        Text(text, style = style, modifier = modifier)
     }
 }

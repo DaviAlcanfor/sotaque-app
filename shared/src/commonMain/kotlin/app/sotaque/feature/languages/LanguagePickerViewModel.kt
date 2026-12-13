@@ -17,7 +17,6 @@ import kotlinx.coroutines.launch
 data class LanguagePickerUiState(
     val languages: Loadable<List<Language>> = Loadable.Loading,
     val selectedCode: String? = null,
-    val level: String = CefrLevels.first(),
     val isSaving: Boolean = false,
     val error: String? = null,
     val destination: Route? = null,
@@ -47,17 +46,23 @@ class LanguagePickerViewModel(private val api: CoreApi) : ViewModel() {
 
     fun onSelectLanguage(code: String) = _state.update { it.copy(selectedCode = code, error = null) }
 
-    fun onSelectLevel(level: String) = _state.update { it.copy(level = level) }
-
-    fun onConfirm() {
+    /** Começa do zero (ou segue de onde estava). Com [test], vai antes para o nivelamento. */
+    fun onConfirm(test: Boolean = false) {
         val code = _state.value.selectedCode ?: return
+        val language = _state.value.selectedLanguage ?: return
+        if (test) {
+            _state.update { it.copy(destination = Route.Placement(code, language.name)) }
+            return
+        }
 
         _state.update { it.copy(isSaving = true, error = null) }
         viewModelScope.launch {
             // Primeira vez (sem nome ainda): antes da Home, o "Sobre você".
             val result = load {
-                api.enroll(code, _state.value.level)
-                if (api.me().firstName.isBlank()) Route.AboutYou(code, fromProfile = false) else Route.Home(code)
+                val me = api.me()
+                // Quem já estuda o idioma não volta para o A1 ao reabrir a lista.
+                if (me.enrollments.none { it.language == code }) api.enroll(code, CefrLevels.first())
+                if (me.firstName.isBlank()) Route.AboutYou(code, fromProfile = false) else Route.Home(code)
             }
 
             _state.update {

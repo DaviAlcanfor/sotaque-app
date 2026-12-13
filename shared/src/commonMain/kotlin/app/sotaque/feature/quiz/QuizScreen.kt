@@ -1,5 +1,12 @@
 package app.sotaque.feature.quiz
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
+import app.sotaque.core.LocalEffects
+import app.sotaque.core.Sfx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -101,18 +108,18 @@ private fun QuizContent(round: QuizRound, viewModel: QuizViewModel, onClose: () 
 
 @Composable
 private fun Question(question: QuizQuestion, picked: Int?, onPick: (Int) -> Unit) {
+    val effects = LocalEffects.current
     Text(question.instruction, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
     Box(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 170.dp)
             .solidEdge(SotaqueColors.Line, 28.dp, depth = 2.dp)
-            .background(SotaqueColors.Surface, MaterialTheme.shapes.large)
-            .border(1.dp, SotaqueColors.Line, MaterialTheme.shapes.large)
+            .background(SotaqueColors.Floresta, MaterialTheme.shapes.large)
             .padding(24.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(question.prompt, style = MaterialTheme.typography.displayMedium.copy(fontSize = 26.sp, lineHeight = 38.sp), textAlign = TextAlign.Center)
+        Text(question.prompt, style = MaterialTheme.typography.displayMedium.copy(fontSize = 26.sp, lineHeight = 38.sp), textAlign = TextAlign.Center, color = SotaqueColors.Creme)
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         question.options.forEachIndexed { i, option ->
@@ -121,40 +128,87 @@ private fun Question(question: QuizQuestion, picked: Int?, onPick: (Int) -> Unit
                 i == picked -> SotaqueColors.Danger
                 else -> null
             }
-            Option(OPTION_KEYS[i], option, color, enabled = picked == null) { onPick(i) }
+            // A certa dá um pulo; a errada escolhida treme.
+            val bounce = remember(question.cardId) { Animatable(1f) }
+            val shake = remember(question.cardId) { Animatable(0f) }
+            LaunchedEffect(picked) {
+                if (picked == null) return@LaunchedEffect
+                if (i == question.answer) {
+                    bounce.animateTo(1.05f, tween(120))
+                    bounce.animateTo(1f, spring(dampingRatio = .3f))
+                } else if (i == picked) {
+                    repeat(3) {
+                        shake.animateTo(12f, tween(45))
+                        shake.animateTo(-12f, tween(45))
+                    }
+                    shake.animateTo(0f, tween(45))
+                }
+            }
+            val motion = Modifier.graphicsLayer {
+                scaleX = bounce.value
+                scaleY = bounce.value
+                translationX = shake.value
+            }
+            val mark = when (color) {
+                SotaqueColors.Success -> "✓"
+                SotaqueColors.Danger -> "✕"
+                else -> OPTION_KEYS[i]
+            }
+            Option(mark, option, color, TINTS[i % TINTS.size], enabled = picked == null, motion) {
+                effects.play(if (i == question.answer) Sfx.Correct else Sfx.Wrong)
+                onPick(i)
+            }
         }
     }
 }
 
 private val OPTION_KEYS = listOf("A", "B", "C", "D", "E")
 
+/** Uma cor por alternativa, a borda forte e o fundo claro. */
+private val TINTS = listOf(
+    Color(0xFF2F5FA8) to Color(0xFFDCE8FA),
+    Color(0xFF6D4691) to Color(0xFFEDE0F5),
+    Color(0xFF9A5B06) to Color(0xFFFCEBC8),
+    Color(0xFF17706B) to Color(0xFFD6F0EE),
+    Color(0xFF9C3565) to Color(0xFFF8DFEA),
+)
+
 /** Opção do design system (`.sq-opt`): letra num selo, borda forte; verde ou vermelho depois da escolha. */
 @Composable
-private fun Option(key: String, text: String, color: Color?, enabled: Boolean, onClick: () -> Unit) {
+private fun Option(
+    key: String,
+    text: String,
+    color: Color?,
+    tint: Pair<Color, Color>,
+    enabled: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
     val shape = MaterialTheme.shapes.medium
     val ink = color ?: SotaqueColors.Ink
     val background = when (color) {
         SotaqueColors.Success -> SotaqueColors.SuccessSoft
         SotaqueColors.Danger -> SotaqueColors.DangerSoft
-        else -> SotaqueColors.Surface
+        else -> tint.second
     }
+    val edge = color ?: tint.first
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .solidEdge(SotaqueColors.Line, 16.dp)
+            .solidEdge(edge, 16.dp)
             .background(background, shape)
-            .border(2.dp, color ?: SotaqueColors.LineStrong, shape)
+            .border(2.dp, edge, shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            Modifier.size(28.dp).border(2.dp, color ?: SotaqueColors.LineStrong, RoundedCornerShape(8.dp)),
+            Modifier.size(28.dp).background(edge, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Text(key, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = color ?: SotaqueColors.InkMuted)
+            Text(key, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = Color.White)
         }
         Text(text, style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold), color = ink)
     }

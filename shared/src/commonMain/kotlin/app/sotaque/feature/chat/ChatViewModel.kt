@@ -3,6 +3,7 @@ package app.sotaque.feature.chat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.sotaque.core.ChatMessage
+import app.sotaque.core.ChatSession
 import app.sotaque.core.ChatTurn
 import app.sotaque.core.CoreApi
 import app.sotaque.core.Loadable
@@ -26,6 +27,16 @@ data class ChatState(
     val mission: Mission? = null,
     /** A fala que acabou de ir concluiu a missão do dia. */
     val missionJustCompleted: Boolean = false,
+    /** A conversa aberta; `null` é a última. */
+    val conversation: Int? = null,
+    /** O painel de conversas antigas e busca; `null` é fechado. */
+    val history: ChatHistory? = null,
+)
+
+data class ChatHistory(
+    val sessions: List<ChatSession> = emptyList(),
+    val query: String = "",
+    val found: List<ChatMessage> = emptyList(),
 )
 
 private const val AUDIO_LABEL = "🎤 Áudio"
@@ -56,15 +67,57 @@ class ChatViewModel(
         }
     }
 
+    fun toggleHistory() {
+        val chat = (state.value as? Loadable.Loaded)?.value ?: return
+        if (chat.history != null) {
+            updateChat { it.copy(history = null) }
+            return
+        }
+        updateChat { it.copy(history = ChatHistory()) }
+        viewModelScope.launch {
+            val sessions = load { api.chatSessions(languageCode) }
+            if (sessions is Loadable.Loaded) updateChat { it.copy(history = it.history?.copy(sessions = sessions.value)) }
+        }
+    }
+
+    /** Procura a palavra em todas as conversas. */
+    fun search(term: String) {
+        updateChat { it.copy(history = it.history?.copy(query = term, found = emptyList())) }
+        if (term.isBlank()) return
+        viewModelScope.launch {
+            val found = load { api.searchChat(languageCode, term.trim()) }
+            // Só vale se o aluno ainda está procurando a mesma coisa.
+            if (found is Loadable.Loaded) updateChat {
+                if (it.history?.query != term) it else it.copy(history = it.history.copy(found = found.value))
+            }
+        }
+    }
+
+    fun open(conversation: Int) {
+        viewModelScope.launch {
+            val messages = load { api.chatHistory(languageCode, conversation) }
+            if (messages is Loadable.Loaded) updateChat {
+                it.copy(messages = messages.value, conversation = conversation, history = null, failed = null, error = null)
+            }
+        }
+    }
+
+    fun newConversation() = updateChat {
+        val last = it.history?.sessions?.maxOfOrNull { session -> session.session } ?: 0
+        it.copy(messages = emptyList(), conversation = last + 1, history = null, failed = null, error = null, mission = null)
+    }
+
     fun send(text: String) {
         val clean = text.trim()
         if (clean.isEmpty()) return
-        turn(clean, retry = { send(clean) }) { api.sendChat(languageCode, clean) }
+        turn(clean, retry = { send(clean) }) { api.sendChat(languageCode, clean, conversation()) }
     }
 
     fun sendAudio(audio: ByteArray) {
-        turn(AUDIO_LABEL, retry = { sendAudio(audio) }) { api.sendChatAudio(languageCode, audio) }
+        turn(AUDIO_LABEL, retry = { sendAudio(audio) }) { api.sendChatAudio(languageCode, audio, conversation()) }
     }
+
+    private fun conversation(): Int? = (state.value as? Loadable.Loaded)?.value?.conversation
 
     fun retry() {
         retryLast?.invoke()

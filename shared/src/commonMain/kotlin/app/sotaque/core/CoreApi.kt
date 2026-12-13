@@ -11,6 +11,7 @@ import io.ktor.client.request.forms.formData
 import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
@@ -60,7 +61,7 @@ private data class EnrollmentRequest(val level: String)
 private data class ReviewAnswer(val result: String)
 
 @Serializable
-private data class ChatText(val text: String)
+private data class ChatText(val text: String, val session: Int? = null)
 
 /** O que o login do Google entrega no aparelho; quem confere o token é o core-api. */
 @Serializable
@@ -175,35 +176,97 @@ class CoreApi(private val http: HttpClient, private val session: SessionStore) {
     suspend fun progress(languageCode: String): Progress =
         http.get("api/v1/me/languages/$languageCode/progress") { withSession() }.bodyOrThrow()
 
-    suspend fun quiz(languageCode: String): List<QuizQuestion> =
-        http.get("api/v1/me/languages/$languageCode/quiz") { withSession() }.bodyOrThrow()
+    /** [lessonId] limita o quiz a uma lição; [expressionId] põe a frase tocada em primeiro. */
+    suspend fun quiz(languageCode: String, lessonId: Int? = null, expressionId: Int? = null): List<QuizQuestion> =
+        http.get("api/v1/me/languages/$languageCode/quiz") {
+            withSession()
+            lessonId?.let { parameter("lesson_id", it) }
+            expressionId?.let { parameter("expression_id", it) }
+        }.bodyOrThrow()
 
-    suspend fun chatHistory(languageCode: String): List<ChatMessage> =
-        http.get("api/v1/me/languages/$languageCode/chat") { withSession() }.bodyOrThrow()
+    /** Guarda a lição inteira para revisar; repetir não duplica. */
+    suspend fun saveLesson(lessonId: Int): List<ReviewCard> =
+        http.post("api/v1/me/lessons/$lessonId/cards") { withSession() }.bodyOrThrow()
+
+    /** Revisão geral: o que venceu em todos os idiomas. */
+    suspend fun allDueReviews(): DueReviews = http.get("api/v1/me/reviews") { withSession() }.bodyOrThrow()
+
+    suspend fun deck(languageCode: String): List<ReviewCard> =
+        http.get("api/v1/me/languages/$languageCode/cards") { withSession() }.bodyOrThrow()
+
+    suspend fun createCard(languageCode: String, card: OwnCard): ReviewCard =
+        http.post("api/v1/me/languages/$languageCode/cards") {
+            withSession()
+            contentType(ContentType.Application.Json)
+            setBody(card)
+        }.bodyOrThrow()
+
+    suspend fun deleteCard(cardId: Int) {
+        val response = http.delete("api/v1/me/cards/$cardId") { withSession() }
+        if (!response.status.isSuccess()) throw ApiError.Rejected("Não consegui apagar o cartão.")
+    }
+
+    suspend fun placementTest(languageCode: String): PlacementTest =
+        http.get("api/v1/me/languages/$languageCode/placement") { withSession() }.bodyOrThrow()
+
+    suspend fun gradeSpeaking(languageCode: String, number: Int, audio: ByteArray): SpeakingScore =
+        http.submitFormWithBinaryData(
+            "api/v1/me/languages/$languageCode/placement/speaking/$number",
+            audioForm(audio),
+        ) { withSession() }.bodyOrThrow()
+
+    /** Corrige o teste e já matricula no nível sugerido. */
+    suspend fun submitPlacement(languageCode: String, answers: PlacementAnswers): PlacementResult =
+        http.post("api/v1/me/languages/$languageCode/placement") {
+            withSession()
+            contentType(ContentType.Application.Json)
+            setBody(answers)
+        }.bodyOrThrow()
+
+    /** Sem [conversation], a última. */
+    suspend fun chatHistory(languageCode: String, conversation: Int? = null): List<ChatMessage> =
+        http.get("api/v1/me/languages/$languageCode/chat") {
+            withSession()
+            conversation?.let { parameter("session", it) }
+        }.bodyOrThrow()
+
+    suspend fun chatSessions(languageCode: String): List<ChatSession> =
+        http.get("api/v1/me/languages/$languageCode/chat/sessions") { withSession() }.bodyOrThrow()
+
+    suspend fun searchChat(languageCode: String, term: String): List<ChatMessage> =
+        http.get("api/v1/me/languages/$languageCode/chat/search") {
+            withSession()
+            parameter("q", term)
+        }.bodyOrThrow()
 
     /** Um turno com o tutor: volta a fala do aluno (com as correções) e a resposta. */
-    suspend fun sendChat(languageCode: String, text: String): ChatTurn =
+    suspend fun sendChat(languageCode: String, text: String, conversation: Int? = null): ChatTurn =
         http.post("api/v1/me/languages/$languageCode/chat") {
             withSession()
             contentType(ContentType.Application.Json)
-            setBody(ChatText(text))
+            setBody(ChatText(text, conversation))
         }.bodyOrThrow()
 
     /** O mesmo turno, falado: a transcrição volta como a fala do aluno. */
-    suspend fun sendChatAudio(languageCode: String, audio: ByteArray): ChatTurn =
+    suspend fun sendChatAudio(languageCode: String, audio: ByteArray, conversation: Int? = null): ChatTurn =
         http.submitFormWithBinaryData(
             "api/v1/me/languages/$languageCode/chat/audio",
-            formData {
-                append(
-                    "audio",
-                    audio,
-                    Headers.build {
-                        append(HttpHeaders.ContentType, "audio/mp4")
-                        append(HttpHeaders.ContentDisposition, "filename=\"fala.m4a\"")
-                    },
-                )
+            audioForm(audio),
+        ) {
+            withSession()
+            conversation?.let { parameter("session", it) }
+        }.bodyOrThrow()
+
+    private fun audioForm(audio: ByteArray) = formData {
+        append(
+            "audio",
+            audio,
+            Headers.build {
+                append(HttpHeaders.ContentType, "audio/mp4")
+                append(HttpHeaders.ContentDisposition, "filename=\"fala.m4a\"")
             },
-        ) { withSession() }.bodyOrThrow()
+        )
+    }
 
     suspend fun saveProfile(profile: Profile): Profile =
         http.put("api/v1/me/profile") {

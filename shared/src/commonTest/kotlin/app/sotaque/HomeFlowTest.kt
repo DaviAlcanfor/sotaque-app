@@ -58,7 +58,7 @@ class HomeFlowTest {
         assertEquals("Davi", home.firstName)
         assertEquals(4, home.streakDays)
         assertEquals("A2", home.level)
-        assertEquals(listOf("Na padaria"), topics(home).map { it.title })
+        assertEquals(listOf("Sons e letras", "Na padaria"), topics(home).map { it.title })
     }
 
     @Test

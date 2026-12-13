@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -22,6 +21,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import app.sotaque.core.LocalEffects
 import app.sotaque.designsystem.grammarKeyForm
 import androidx.compose.foundation.layout.Column
@@ -162,7 +162,7 @@ private fun SectionHeader(title: String, open: Boolean, count: String, onToggle:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.headlineSmall)
+            Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             Text(count, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
         }
         Text(if (open) "▴" else "▾", style = MaterialTheme.typography.titleMedium, color = SotaqueColors.InkMuted)
@@ -326,7 +326,8 @@ private fun LessonNode(topic: Topic, index: Int, highlight: Boolean, onClick: ()
         Modifier
             .fillMaxWidth()
             .padding(top = 14.dp)
-            .offset(x = shift)
+            // O zigue-zague empurra com margem (não com offset), para o texto longo nunca sair da tela.
+            .padding(start = shift.coerceAtLeast(0.dp), end = (-shift).coerceAtLeast(0.dp))
             .graphicsLayer { alpha = appear.value; translationY = (1f - appear.value) * 16.dp.toPx() }
             .semantics(mergeDescendants = true) { contentDescription = "${topic.title}, $state. ${topic.meta}" }
             .tappable(onClick = onClick),

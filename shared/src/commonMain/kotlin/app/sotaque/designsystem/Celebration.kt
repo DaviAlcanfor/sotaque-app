@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.sotaque.core.LocalEffects
@@ -113,7 +115,7 @@ fun FinishScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Celebration()
-        Text(title, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+        Text(title, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
         Text(message, style = MaterialTheme.typography.bodyLarge, color = SotaqueColors.InkMuted, textAlign = TextAlign.Center)
         SqButton(primaryLabel, onPrimary, kind = ButtonKind.Accent)
         if (secondaryLabel != null) SqButton(secondaryLabel, onSecondary, kind = ButtonKind.Secondary)

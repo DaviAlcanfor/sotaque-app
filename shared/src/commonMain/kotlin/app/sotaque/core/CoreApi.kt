@@ -73,16 +73,6 @@ data class GoogleCredential(
 @Serializable
 private data class ProviderLogin(val provider: String, val process: String, val token: GoogleCredential)
 
-/** O que o login do Google entrega no aparelho; quem confere o token é o core-api. */
-@Serializable
-data class GoogleCredential(
-    @SerialName("client_id") val clientId: String,
-    @SerialName("id_token") val idToken: String,
-)
-
-@Serializable
-private data class ProviderLogin(val provider: String, val process: String, val token: GoogleCredential)
-
 @Serializable
 private data class Device(val token: String)
 

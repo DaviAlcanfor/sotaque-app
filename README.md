@@ -42,13 +42,13 @@ Estado: **protótipo**, Android primeiro. O iOS já está no código comum, mas 
 | Quiz | `Quiz.dc.html` | Pronta, com o core-api: perguntas dos cartões do aluno |
 | Trilha e lição do alfabeto | `AlphabetTrack.dc.html`, `AlphabetLesson.dc.html` | Pronta, com o core-api: 28 letras do árabe e 24 caracteres do chinês, traçado com nota, lição concluída vira cartões |
 | Progresso | `Progress.dc.html` | Pronta, com o core-api: sequência, cartões, acerto, semana e erros |
-| Lembretes (ajustes das notificações) | `Notifications.dc.html`, `NotificationPlan.dc.html` | Salva os ajustes no core-api; o push sai no Android (precisa do `google-services.json`) |
+| Lembretes (ajustes das notificações) | `Notifications.dc.html`, `NotificationPlan.dc.html` | Salva os ajustes no core-api; o push sai no Android (configurado em `androidApp/google-services.json`) |
 
 ## Começando
 
 Pré-requisitos: Android Studio (traz o JDK) e o core-api rodando.
 
-Para o push, baixe o `google-services.json` do Firebase e coloque em `androidApp/` (sem ele o build falha; o arquivo fica fora do Git). O app aponta para o core-api em produção.
+Para o push, o `google-services.json` já está em `androidApp/` (configuração do cliente, não é a chave de serviço). O app aponta para o core-api em produção.
 
 Para rodar contra um core-api local:
 

@@ -2,7 +2,6 @@
 build/
 .kotlin/
 local.properties
-google-services.json
 .idea/
 *.iml
 .DS_Store

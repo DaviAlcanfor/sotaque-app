@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "836570043458",
+    "project_id": "sotaque-d0d8e",
+    "storage_bucket": "sotaque-d0d8e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:836570043458:android:5bb9e3d5fcf199863fc9db",
+        "android_client_info": {
+          "package_name": "app.sotaque"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCRvPNr4r90DZbQj4q6fDc2SkWdQZjlpK8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

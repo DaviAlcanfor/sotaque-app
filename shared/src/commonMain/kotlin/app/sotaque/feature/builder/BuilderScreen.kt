@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -57,8 +58,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
-/** Uma pecinha; `id` separa duas palavras iguais na mesma frase. */
-data class Piece(val id: Int, val text: String, val role: String?)
+/** Uma pecinha; `id` separa duas palavras iguais na mesma frase. [romanization] é o pinyin ou a transliteração, quando o conteúdo tem. */
+data class Piece(val id: Int, val text: String, val role: String?, val romanization: String = "")
 
 data class BuildRound(
     val languageCode: String,
@@ -97,7 +98,10 @@ class BuilderViewModel(private val api: CoreApi, private val lessonId: Int, priv
     private fun deal(round: BuildRound): BuildRound {
         val sentence = round.current ?: return round.copy(tray = emptyList(), answer = emptyList(), result = null)
         val texts = pieces(sentence, round.languageCode)
-        val all = texts.mapIndexed { i, text -> Piece(i, text, sentence.blocks.getOrNull(i)?.role) }
+        val all = texts.mapIndexed { i, text ->
+            val block = sentence.blocks.getOrNull(i)
+            Piece(i, text, block?.role, block?.romanization.orEmpty())
+        }
         var mixed = all.shuffled(random)
         // Embaralhar pode devolver a ordem certa: aí roda uma casa.
         if (mixed.map { it.text } == texts) mixed = mixed.drop(1) + mixed.first()
@@ -219,14 +223,19 @@ private fun PieceView(piece: Piece, languageCode: String, onClick: () -> Unit) {
     val style = piece.role?.let(::roleStyle)
     val shape = RoundedCornerShape(12.dp)
     val text = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-    Text(
-        piece.text,
-        style = if (languageCode == "ar") text.copy(fontFamily = arabicFamily()) else text,
-        modifier = Modifier
+    Column(
+        Modifier
             .tappable(onClick = onClick)
             .solidEdge(style?.strong ?: SotaqueColors.LineStrong, 12.dp)
             .background(style?.soft ?: Color.White, shape)
             .border(2.dp, style?.strong ?: SotaqueColors.LineStrong, shape)
             .padding(horizontal = 16.dp, vertical = 10.dp),
-    )
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(piece.text, style = if (languageCode == "ar") text.copy(fontFamily = arabicFamily()) else text)
+        // Pinyin ou transliteração por baixo, para o aluno ligar o caractere ao som.
+        if (piece.romanization.isNotBlank()) {
+            Text(piece.romanization, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+        }
+    }
 }

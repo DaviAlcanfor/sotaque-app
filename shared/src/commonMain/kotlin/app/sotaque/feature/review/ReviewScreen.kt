@@ -21,6 +21,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,10 +51,12 @@ import app.sotaque.designsystem.TicoSays
 import app.sotaque.designsystem.languageArt
 import app.sotaque.designsystem.solidEdge
 
-/** Revisão do dia: toque para virar, diga como foi, a próxima carta entra no lugar. */
+/** Revisão do dia: um filtro por idioma (todos por padrão), toque para virar e diga como foi. */
 @Composable
-fun ReviewScreen(viewModel: ReviewViewModel, onClose: () -> Unit, onQuiz: (() -> Unit)?, onLoggedOut: () -> Unit) {
+fun ReviewScreen(viewModel: ReviewViewModel, onClose: () -> Unit, onQuiz: (String) -> Unit, onLoggedOut: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val language by viewModel.language.collectAsStateWithLifecycle()
+    val languages by viewModel.languages.collectAsStateWithLifecycle()
 
     when (val content = state) {
         Loadable.Loading -> LoadingScreen()
@@ -58,12 +65,19 @@ fun ReviewScreen(viewModel: ReviewViewModel, onClose: () -> Unit, onQuiz: (() ->
         } else {
             ErrorScreen(content.message, viewModel::refresh)
         }
-        is Loadable.Loaded -> ReviewContent(content.value, viewModel, onClose, onQuiz)
+        is Loadable.Loaded -> ReviewContent(content.value, language, languages, viewModel, onClose, onQuiz)
     }
 }
 
 @Composable
-private fun ReviewContent(session: ReviewSession, viewModel: ReviewViewModel, onClose: () -> Unit, onQuiz: (() -> Unit)?) {
+private fun ReviewContent(
+    session: ReviewSession,
+    language: String?,
+    languages: List<ReviewLanguage>,
+    viewModel: ReviewViewModel,
+    onClose: () -> Unit,
+    onQuiz: (String) -> Unit,
+) {
     val card = session.current
 
     Column(
@@ -73,12 +87,13 @@ private fun ReviewContent(session: ReviewSession, viewModel: ReviewViewModel, on
         val counter = if (card == null) "${session.answered}/${session.total}" else "${session.answered + 1}/${session.total}"
         ExerciseBar(onClose, counter, progress = session.progress)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Revisão do dia", style = MaterialTheme.typography.headlineMedium)
+            Text("Revisão", style = MaterialTheme.typography.headlineMedium)
             Text("Cartas que vencem hoje", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
         }
+        if (languages.isNotEmpty()) LanguageFilter(languages, language, viewModel::selectLanguage)
 
         if (card == null) {
-            Finished(session.answered, onClose, onQuiz)
+            Finished(session.answered, language?.let { code -> { onQuiz(code) } }, onClose)
             return@Column
         }
 
@@ -132,8 +147,35 @@ private fun Flashcard(card: ReviewCard, flipped: Boolean, onFlip: () -> Unit) {
     }
 }
 
+/** Filtro por idioma: "Todos" primeiro. A opção marcada também fica marcada para o leitor de tela. */
 @Composable
-private fun Finished(answered: Int, onClose: () -> Unit, onQuiz: (() -> Unit)?) {
+private fun LanguageFilter(languages: List<ReviewLanguage>, selected: String?, onSelect: (String?) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilterChip("Todos", selected == null) { onSelect(null) }
+        languages.forEach { lang -> FilterChip(lang.name, selected == lang.code) { onSelect(lang.code) } }
+    }
+}
+
+@Composable
+private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        label,
+        style = MaterialTheme.typography.labelLarge,
+        color = if (selected) SotaqueColors.Creme else SotaqueColors.Ink,
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .background(if (selected) SotaqueColors.Floresta else SotaqueColors.Surface, CircleShape)
+            .border(2.dp, if (selected) SotaqueColors.Floresta else SotaqueColors.Line, CircleShape)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    )
+}
+
+@Composable
+private fun Finished(answered: Int, onQuiz: (() -> Unit)?, onClose: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         TicoSays(
             if (answered == 0) {
@@ -142,7 +184,7 @@ private fun Finished(answered: Int, onClose: () -> Unit, onQuiz: (() -> Unit)?) 
                 "Pronto! $answered ${if (answered == 1) "carta revisada" else "cartas revisadas"}. Até amanhã."
             },
         )
-        // O quiz usa os mesmos cartões: é o "quero mais" depois da revisão do dia.
+        // O quiz usa os cartões de um idioma só: aparece quando há filtro escolhido.
         onQuiz?.let { SqButton("Quiz rápido com os seus cartões", it) }
         SqButton("Voltar", onClose, kind = ButtonKind.Secondary)
     }

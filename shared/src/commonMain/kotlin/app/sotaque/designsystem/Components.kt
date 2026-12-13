@@ -118,6 +118,7 @@ fun Modifier.tappable(enabled: Boolean = true, sound: Sfx? = Sfx.Tap, onClick: (
 fun StreakPill(days: Int) {
     Row(
         Modifier
+            .semantics(mergeDescendants = true) { contentDescription = "Sequência de $days ${if (days == 1) "dia" else "dias"}" }
             .background(if (days > 0) SotaqueColors.Mostarda else SotaqueColors.SurfaceSunk, CircleShape)
             .padding(start = 10.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

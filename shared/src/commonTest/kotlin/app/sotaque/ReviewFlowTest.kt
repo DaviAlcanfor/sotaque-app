@@ -2,6 +2,7 @@ package app.sotaque
 
 import app.sotaque.core.Loadable
 import app.sotaque.core.ReviewResult
+import app.sotaque.feature.review.ReviewLanguage
 import app.sotaque.feature.review.ReviewSession
 import app.sotaque.feature.review.ReviewViewModel
 import io.ktor.client.request.HttpRequestData
@@ -18,6 +19,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 private fun card(id: Int, front: String) =
     """{"id": $id, "language": "fr", "front": "$front", "back": "x", "note": "", "box": 1, "due_at": "2026-12-01T00:00:00Z"}"""
@@ -73,7 +75,45 @@ class ReviewFlowTest {
         viewModel.answer(ReviewResult.Good)
 
         assertEquals(0, viewModel.session().answered)
-        assertEquals(1, server.requests.size)
+        // O ViewModel também busca os idiomas do filtro; o que não pode existir é o envio da resposta.
+        assertTrue(server.requests.none { it.url.encodedPath.endsWith("/reviews/1") })
+    }
+
+    @Test
+    fun withoutAFilterItReviewsAllLanguagesTogether() = runTest {
+        val server = FakeServer(token = "abc")
+        server.on("/api/v1/me/reviews", json = """{"due_total": 1, "cards": [${card(1, "je suis allé")}]}""")
+        val viewModel = ReviewViewModel(server.api, null)
+
+        assertEquals("je suis allé", viewModel.session().current?.front)
+        assertNull(viewModel.language.value)
+        assertTrue(server.requests.none { it.url.encodedPath == REVIEWS_PATH })
+    }
+
+    @Test
+    fun choosingALanguageReloadsTheCardsOfThatLanguage() = runTest {
+        val server = FakeServer(token = "abc")
+        server.on("/api/v1/me/reviews", json = """{"due_total": 1, "cards": [${card(1, "je suis allé")}]}""")
+        server.on(REVIEWS_PATH, json = """{"due_total": 1, "cards": [${card(2, "la plage")}]}""")
+        val viewModel = ReviewViewModel(server.api, null)
+        viewModel.session()
+
+        viewModel.selectLanguage("fr")
+
+        assertEquals("la plage", viewModel.session().current?.front)
+        assertEquals("fr", viewModel.language.value)
+    }
+
+    @Test
+    fun theFilterListsOnlyTheLanguagesTheStudentIsEnrolledIn() = runTest {
+        val server = FakeServer(token = "abc")
+        server.on("/api/v1/me/reviews", json = """{"due_total": 0, "cards": []}""")
+        server.on("/api/v1/me", json = """{"email": "a@b.co", "first_name": "", "enrollments": [{"language": "ar", "level": "A1"}]}""")
+        server.on("/api/v1/catalog/languages", json = LANGUAGES_JSON)
+        val viewModel = ReviewViewModel(server.api, null)
+        viewModel.session()
+
+        assertEquals(listOf(ReviewLanguage("ar", "Árabe")), viewModel.languages.first { it.isNotEmpty() })
     }
 
     @Test

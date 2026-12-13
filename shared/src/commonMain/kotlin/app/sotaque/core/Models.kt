@@ -47,7 +47,7 @@ data class Expression(
 
 /** Um pedaço da frase: a palavra, a função gramatical e o que ela quer dizer. */
 @Serializable
-data class Block(val text: String, val role: String, val gloss: String)
+data class Block(val text: String, val role: String, val gloss: String, val romanization: String = "")
 
 @Serializable
 data class Lesson(

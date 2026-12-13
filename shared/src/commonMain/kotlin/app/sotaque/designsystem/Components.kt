@@ -5,10 +5,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -71,14 +73,14 @@ fun SqButton(
     val (container, content, edge) = when (kind) {
         ButtonKind.Primary -> Triple(SotaqueColors.Floresta, SotaqueColors.Creme, SotaqueColors.FlorestaEdge)
         ButtonKind.Accent -> Triple(SotaqueColors.Mostarda, SotaqueColors.Floresta, SotaqueColors.MostardaEdge)
-        ButtonKind.Secondary -> Triple(SotaqueColors.Surface, SotaqueColors.Ink, SotaqueColors.Line)
+        ButtonKind.Secondary -> Triple(SotaqueColors.Surface, SotaqueColors.Ink, SotaqueColors.LineStrong)
     }
 
     val effects = LocalEffects.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     // O botão "afunda" na borda enquanto o dedo está nele.
-    val lift by animateDpAsState(if (pressed) 0.dp else (-4).dp)
+    val lift by animateDpAsState(if (pressed) 0.dp else (-4).dp, if (effects.reduceMotion) snap() else spring())
 
     Box(modifier.background(if (enabled) edge else Color.Transparent, MaterialTheme.shapes.medium)) {
         Button(
@@ -103,11 +105,16 @@ fun Modifier.tappable(enabled: Boolean = true, sound: Sfx? = Sfx.Tap, onClick: (
     val effects = LocalEffects.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) .95f else 1f, spring(dampingRatio = .5f, stiffness = 700f))
+    val focused by interaction.collectIsFocusedAsState()
+    val still = effects.reduceMotion
+    val scale by animateFloatAsState(if (pressed && !still) .95f else 1f, if (still) snap() else spring(dampingRatio = .5f, stiffness = 700f))
     return graphicsLayer {
         scaleX = scale
         scaleY = scale
-    }.clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button) {
+    }
+        // Sem indicação de toque, quem navega por teclado ou acesso por chave precisa ver onde está o foco.
+        .then(if (focused) Modifier.border(3.dp, SotaqueColors.Floresta, MaterialTheme.shapes.medium) else Modifier)
+        .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button) {
         sound?.let(effects::play)
         onClick()
     }

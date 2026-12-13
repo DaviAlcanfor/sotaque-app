@@ -15,6 +15,10 @@ interface Effects {
         get() = false
         set(_) {}
 
+    /** O aparelho pediu menos movimento (animações desligadas nos ajustes do sistema). */
+    val reduceMotion: Boolean
+        get() = false
+
     fun play(sound: Sfx) {}
 
     /** Lê [text] em voz alta no idioma [languageCode]. */

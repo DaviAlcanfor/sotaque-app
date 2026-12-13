@@ -1,6 +1,8 @@
 package app.sotaque
 
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -13,7 +15,12 @@ import app.sotaque.feature.builder.BuilderScreen
 import app.sotaque.feature.builder.BuilderViewModel
 import app.sotaque.feature.deck.DeckScreen
 import app.sotaque.feature.deck.DeckViewModel
-import app.sotaque.feature.lesson.LessonActions
+import app.sotaque.feature.converse.ConverseActions
+import app.sotaque.feature.converse.ConverseScreen
+import app.sotaque.feature.converse.ConverseViewModel
+import app.sotaque.feature.lesson.LessonFlowScreen
+import app.sotaque.feature.lesson.LessonFlowViewModel
+import app.sotaque.feature.lesson.LessonParts
 import app.sotaque.feature.library.LibraryScreen
 import app.sotaque.feature.library.LibraryViewModel
 import app.sotaque.feature.placement.PlacementScreen
@@ -50,8 +57,6 @@ import app.sotaque.feature.home.HomeScreen
 import app.sotaque.feature.home.HomeViewModel
 import app.sotaque.feature.languages.LanguagePickerScreen
 import app.sotaque.feature.languages.LanguagePickerViewModel
-import app.sotaque.feature.lesson.LessonScreen
-import app.sotaque.feature.lesson.LessonViewModel
 import app.sotaque.feature.live.LiveViewModel
 import app.sotaque.feature.live.VoiceScreen
 import app.sotaque.feature.practice.RemindersScreen
@@ -105,14 +110,15 @@ fun App(config: AppConfig) {
     SotaqueTheme {
         CompositionLocalProvider(LocalEffects provides config.effects) {
         StatusBarIcons(light = darkTop)
-        // A tela nova entra deslizando de leve; ao voltar, faz o caminho contrário.
+        // A tela nova entra deslizando de leve; ao voltar, faz o caminho contrário. Sem movimento se o aparelho pediu.
+        val still = config.effects.reduceMotion
         NavHost(
             navController,
             startDestination = Route.Start,
-            enterTransition = { slideInHorizontally(tween(260)) { it / 5 } + fadeIn(tween(260)) },
-            exitTransition = { fadeOut(tween(160)) },
-            popEnterTransition = { slideInHorizontally(tween(260)) { -it / 5 } + fadeIn(tween(260)) },
-            popExitTransition = { slideOutHorizontally(tween(200)) { it / 5 } + fadeOut(tween(160)) },
+            enterTransition = { if (still) EnterTransition.None else slideInHorizontally(tween(260)) { it / 5 } + fadeIn(tween(260)) },
+            exitTransition = { if (still) ExitTransition.None else fadeOut(tween(160)) },
+            popEnterTransition = { if (still) EnterTransition.None else slideInHorizontally(tween(260)) { -it / 5 } + fadeIn(tween(260)) },
+            popExitTransition = { if (still) ExitTransition.None else slideOutHorizontally(tween(200)) { it / 5 } + fadeOut(tween(160)) },
         ) {
             composable<Route.Start> {
                 StartScreen(viewModel { StartViewModel(api) }, onResolved = navController::replaceAll)
@@ -142,13 +148,22 @@ fun App(config: AppConfig) {
             }
             composable<Route.LessonDetail> { entry ->
                 val id = entry.toRoute<Route.LessonDetail>().lessonId
-                LessonScreen(
-                    viewModel { LessonViewModel(api, id) },
-                    LessonActions(
-                        onBack = navController::popBackStack,
-                        onQuiz = { code, expression -> navController.navigate(Route.Quiz(code, id, expression)) },
-                        onBuild = { navController.navigate(Route.Builder(id)) },
+                LessonFlowScreen(
+                    viewModel { LessonFlowViewModel(api, id) },
+                    LessonParts(
+                        build = { close, finished -> BuilderScreen(viewModel { BuilderViewModel(api, id) }, close, finished, "Continuar") },
+                        quiz = { code, close, finished ->
+                            QuizScreen(
+                                viewModel { QuizViewModel(api, code, id, null) },
+                                close,
+                                onLoggedOut = { navController.replaceAll(Route.Login) },
+                                onFinished = finished,
+                                finishLabel = "Concluir",
+                            )
+                        },
                     ),
+                    onClose = navController::popBackStack,
+                    onNextLesson = { next -> navController.navigate(Route.LessonDetail(next)) { popUpTo<Route.LessonDetail> { inclusive = true } } },
                 )
             }
             composable<Route.Builder> { entry ->
@@ -161,7 +176,13 @@ fun App(config: AppConfig) {
             }
             composable<Route.Library> { entry ->
                 val route = entry.toRoute<Route.Library>()
-                LibraryScreen(viewModel { LibraryViewModel(api, route.languageCode) }, route.languageCode, route.languageName, onBack = navController::popBackStack)
+                LibraryScreen(
+                    viewModel { LibraryViewModel(api, route.languageCode) },
+                    route.languageCode,
+                    route.languageName,
+                    onBack = navController::popBackStack,
+                    onStudy = { number -> navController.navigate(Route.AlphabetLesson(route.languageCode, number)) },
+                )
             }
             composable<Route.Placement> { entry ->
                 val route = entry.toRoute<Route.Placement>()
@@ -170,6 +191,18 @@ fun App(config: AppConfig) {
                     route.languageName,
                     onClose = navController::popBackStack,
                     onDone = { navController.replaceAll(Route.Home(route.languageCode)) },
+                )
+            }
+            composable<Route.Converse> { entry ->
+                val header = entry.toRoute<Route.Converse>()
+                ConverseScreen(
+                    viewModel { ConverseViewModel(api, header.languageCode) },
+                    header,
+                    ConverseActions(
+                        onChat = { navController.navigate(it) },
+                        onCall = { navController.navigate(it) },
+                        onTab = navController::openTab,
+                    ),
                 )
             }
             composable<Route.Chat> { entry ->
@@ -213,7 +246,7 @@ fun App(config: AppConfig) {
                 ProgressScreen(
                     viewModel { ProgressViewModel(api, header.languageCode) },
                     header,
-                    onTab = navController::openTab,
+                    onBack = navController::popBackStack,
                     onLoggedOut = { navController.replaceAll(Route.Login) },
                 )
             }
@@ -222,8 +255,9 @@ fun App(config: AppConfig) {
                 AlphabetTrackScreen(
                     viewModel { AlphabetTrackViewModel(api, header.languageCode) },
                     header,
-                    onBack = navController::popBackStack,
+                    onTab = navController::openTab,
                     onOpenLesson = { navController.navigate(Route.AlphabetLesson(header.languageCode, it)) },
+                    onLibrary = { navController.navigate(Route.Library(header.languageCode, header.languageName)) },
                     onLoggedOut = { navController.replaceAll(Route.Login) },
                 )
             }
@@ -252,6 +286,7 @@ fun App(config: AppConfig) {
                     header,
                     ProfileActions(
                         onChangeLanguage = { navController.navigate(Route.LanguagePicker) },
+                        onProgress = { navController.navigate(Route.Progress(header.languageCode, header.languageName, header.tutorName, header.level)) },
                         onPlacement = { navController.navigate(Route.Placement(header.languageCode, header.languageName)) },
                         onReminders = { navController.navigate(Route.Reminders) },
                         onAboutYou = { navController.navigate(Route.AboutYou(header.languageCode, fromProfile = true)) },
@@ -281,8 +316,8 @@ fun App(config: AppConfig) {
 }
 
 /**
- * Troca de aba. Progresso e Perfil ficam por cima da Home (o "voltar" do sistema leva a ela);
- * Conversar volta para a Home; Revisar abre a revisão como exercício, com o ✕ para sair.
+ * Troca de aba. As abas ficam por cima da Home (o "voltar" do sistema leva a ela);
+ * Aprender volta para a Home; Revisar abre a revisão como exercício, com o ✕ para sair.
  */
 private fun NavHostController.openTab(route: Route) {
     when (route) {

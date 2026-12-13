@@ -8,6 +8,13 @@ import app.sotaque.resources.flag_fr
 import app.sotaque.resources.flag_it
 import app.sotaque.resources.flag_zh
 import app.sotaque.resources.topic_cafe
+import app.sotaque.resources.topic_casa
+import app.sotaque.resources.topic_comida
+import app.sotaque.resources.topic_lanterna
+import app.sotaque.resources.topic_mercado
+import app.sotaque.resources.topic_numeros
+import app.sotaque.resources.topic_ola
+import app.sotaque.resources.topic_verbos
 import app.sotaque.resources.topic_conversa
 import app.sotaque.resources.topic_metro
 import app.sotaque.resources.topic_padaria
@@ -35,10 +42,42 @@ private val artByLanguage = mapOf(
 fun languageArt(code: String): LanguageArt? = artByLanguage[code]
 
 private val iconByLessonSlug = mapOf(
+    "apresentacoes" to Res.drawable.topic_ola,
     "na-padaria" to Res.drawable.topic_padaria,
     "pedir-um-cafe" to Res.drawable.topic_cafe,
     "no-metro" to Res.drawable.topic_metro,
+    "no-mercado-chines" to Res.drawable.topic_lanterna,
+    "vocab-comida" to Res.drawable.topic_comida,
+    "vocab-casa-cidade" to Res.drawable.topic_casa,
+    "vocab-verbos" to Res.drawable.topic_verbos,
+    "vocab-numeros" to Res.drawable.topic_numeros,
+    "vocab-mercado" to Res.drawable.topic_mercado,
 )
 
 /** Ícone do tópico pela lição; sem ícone próprio, usa os balões de conversa. */
 fun lessonIcon(slug: String): DrawableResource = iconByLessonSlug[slug] ?: Res.drawable.topic_conversa
+
+/** Lição de gramática que o círculo do tópico desenha com texto em vez de ícone: a forma-chave da regra. */
+private val keyFormByLesson = mapOf(
+    "fr/gramatica-artigos" to "le la",
+    "fr/gramatica-presente" to "-er",
+    "fr/gramatica-negacao" to "ne…pas",
+    "en/gramatica-presente" to "-s",
+    "en/gramatica-continuo" to "-ing",
+    "en/gramatica-passado" to "-ed",
+    "es/gramatica-ser-estar" to "ser/estar",
+    "es/gramatica-gustar" to "gustar",
+    "es/gramatica-passado" to "-é -ó",
+    "it/gramatica-artigos" to "il la",
+    "it/gramatica-presente" to "-are",
+    "it/gramatica-piacere" to "piace",
+    "zh/gramatica-ordem" to "我吃",
+    "zh/gramatica-perguntas" to "吗",
+    "zh/gramatica-classificadores" to "个",
+    "ar/gramatica-artigo" to "ال",
+    "ar/gramatica-nominal" to "أنا",
+    "ar/gramatica-possessivos" to "ـي",
+)
+
+/** A forma-chave de uma lição de gramática, ou null (o círculo usa o ícone de gramática). */
+fun grammarKeyForm(languageCode: String, slug: String): String? = keyFormByLesson["$languageCode/$slug"]

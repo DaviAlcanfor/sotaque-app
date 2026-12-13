@@ -25,14 +25,16 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** As quatro abas do app. Os ícones são os SVGs da referência (`.sq-tab`, viewBox 24). */
+/** As cinco abas do app. Os ícones são traços num viewBox de 24, no estilo da referência (`.sq-tab`). */
 enum class Tab(val label: String, val icon: List<String>) {
+    Aprender("Aprender", listOf("M12 6.5C10.5 5 8 4.5 4 4.5v13c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-13c-4 0-6.5.5-8 2z", "M12 6.5v13")),
     Conversar("Conversar", listOf("M4 5h16v11H9l-5 4z")),
+    Alfabeto("Alfabeto", listOf("M5 20L12 4l7 16", "M8 14h8")),
     Revisar("Revisar", listOf("M7 6h7a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z", "M8 3h11v14")),
-    Progresso("Progresso", listOf("M4 20V10M10 20V4M16 20v-7")),
     Perfil("Perfil", listOf("M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0", "M4 21c1-4 4-6 8-6s7 2 8 6")),
 }
 
@@ -60,7 +62,7 @@ fun TabBar(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 StrokeIcon(tab.icon, color)
-                Text(tab.label, style = MaterialTheme.typography.labelMedium, color = color)
+                Text(tab.label, style = MaterialTheme.typography.labelMedium, color = color, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
             }
         }
     }

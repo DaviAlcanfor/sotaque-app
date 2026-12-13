@@ -18,7 +18,7 @@ private val SotaqueColorScheme = lightColorScheme(
     onSurface = SotaqueColors.Ink,
     surfaceVariant = SotaqueColors.SurfaceSunk,
     onSurfaceVariant = SotaqueColors.InkMuted,
-    outline = SotaqueColors.Line,
+    outline = SotaqueColors.LineStrong,
     error = SotaqueColors.Danger,
     errorContainer = SotaqueColors.DangerSoft,
 )

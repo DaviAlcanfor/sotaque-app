@@ -3,6 +3,7 @@ package app.sotaque.designsystem
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import app.sotaque.core.LocalEffects
 
 /** Barra das telas de exercício: fechar à esquerda, progresso no meio, contador à direita. */
 @Composable
@@ -53,7 +55,7 @@ fun ExerciseBar(onClose: () -> Unit, counter: String, progress: Float? = null) {
 @Composable
 fun ProgressTrack(fraction: Float, modifier: Modifier = Modifier, color: Color = SotaqueColors.Success, track: Color = SotaqueColors.SurfaceSunk) {
     Box(modifier.fillMaxWidth().height(10.dp).background(track, MaterialTheme.shapes.extraLarge)) {
-        val width by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(450))
+        val width by animateFloatAsState(fraction.coerceIn(0f, 1f), if (LocalEffects.current.reduceMotion) snap() else tween(450))
         Box(Modifier.fillMaxWidth(width).height(10.dp).background(color, MaterialTheme.shapes.extraLarge))
     }
 }

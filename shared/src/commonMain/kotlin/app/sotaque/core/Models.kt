@@ -33,6 +33,7 @@ data class LessonSummary(
     val summary: String,
     val level: String,
     val kind: String = "phrases", // phrases | vocabulary | grammar
+    val topic: String = "", // dia-a-dia | situacoes | vocabulario | gramatica; vazio: core-api antigo
 )
 
 @Serializable
@@ -185,7 +186,13 @@ data class Glyph(
 )
 
 @Serializable
-data class AlphabetLesson(val number: Int, val state: String, val due: Int, val glyphs: List<Glyph>) {
+data class AlphabetLesson(
+    val number: Int,
+    val state: String,
+    val due: Int,
+    val glyphs: List<Glyph>,
+    val group: String = "", // assunto (chinês); vazio quando o core-api não manda
+) {
     val done: Boolean get() = state == "done"
     val current: Boolean get() = state == "current"
     val locked: Boolean get() = state == "locked"
@@ -193,7 +200,16 @@ data class AlphabetLesson(val number: Int, val state: String, val due: Int, val 
 
 /** A trilha do aluno, de três em três letras; sai dos cartões que ele já tem (core-api). */
 @Serializable
-data class AlphabetTrack(val learned: Int, val total: Int, val lessons: List<AlphabetLesson>)
+data class AlphabetTrack(
+    val learned: Int,
+    val total: Int,
+    val lessons: List<AlphabetLesson>,
+    val groups: List<GlyphGroup> = emptyList(),
+)
+
+/** Um assunto da trilha de escrita ("Números", "Comida"): título e uma explicação curta. */
+@Serializable
+data class GlyphGroup(val slug: String, val title: String, val about: String)
 
 /** Lembretes da conta. O core-api manda o push nos horários escolhidos. */
 @Serializable

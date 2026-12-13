@@ -36,6 +36,10 @@ sealed interface Route {
     @Serializable
     data class Voice(val languageCode: String, val languageName: String, val tutorName: String, val level: String) : Route
 
+    /** Aba "Conversar": o tutor, a missão do dia e as portas para escrever ou ligar. */
+    @Serializable
+    data class Converse(val languageCode: String, val languageName: String, val tutorName: String, val level: String) : Route
+
     /** A revisão do dia. Sem [languageCode] mostra todos os idiomas juntos; a tela troca o filtro. */
     @Serializable
     data class Review(val languageCode: String? = null) : Route
@@ -63,7 +67,7 @@ sealed interface Route {
     data class Progress(val languageCode: String, val languageName: String, val tutorName: String, val level: String) : Route
 
     @Serializable
-    data class AlphabetTrack(val languageCode: String, val languageName: String, val tutorName: String) : Route
+    data class AlphabetTrack(val languageCode: String, val languageName: String, val tutorName: String, val level: String) : Route
 
     @Serializable
     data class AlphabetLesson(val languageCode: String, val number: Int) : Route
@@ -82,11 +86,12 @@ sealed interface Route {
     data class Profile(val languageCode: String, val languageName: String, val tutorName: String, val level: String) : Route
 }
 
-/** Para onde leva cada aba, no idioma atual. "Conversar" é a Home; "Revisar" abre a revisão com todos os idiomas. */
+/** Para onde leva cada aba, no idioma atual. "Aprender" é a Home; "Revisar" abre a revisão com todos os idiomas. */
 fun tabRoute(tab: Tab, languageCode: String, languageName: String, tutorName: String, level: String): Route = when (tab) {
-    Tab.Conversar -> Route.Home(languageCode)
+    Tab.Aprender -> Route.Home(languageCode)
+    Tab.Conversar -> Route.Converse(languageCode, languageName, tutorName, level)
+    Tab.Alfabeto -> Route.AlphabetTrack(languageCode, languageName, tutorName, level)
     Tab.Revisar -> Route.Review()
-    Tab.Progresso -> Route.Progress(languageCode, languageName, tutorName, level)
     Tab.Perfil -> Route.Profile(languageCode, languageName, tutorName, level)
 }
 

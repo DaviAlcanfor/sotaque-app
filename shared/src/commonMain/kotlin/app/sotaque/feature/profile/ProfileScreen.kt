@@ -51,6 +51,7 @@ data class ProfileActions(
     val onPlacement: () -> Unit,
     val onReminders: () -> Unit,
     val onAboutYou: () -> Unit,
+    val onProgress: () -> Unit,
     val onConnectChat: () -> Unit,
     val onTab: (Route) -> Unit,
     val onLoggedOut: () -> Unit,
@@ -109,6 +110,7 @@ private fun ProfileContent(me: Me, header: Route.Profile, actions: ProfileAction
 
         Card {
             val interests = InterestGroups.flatMap { it.interests }.filter { it.value in me.interests }.joinToString { it.label }
+            Option("Seu progresso", actions.onProgress, caption = "Sequência, acertos e onde você mais erra")
             Option("Nome e interesses", actions.onAboutYou, caption = interests.ifBlank { "Nenhum interesse escolhido" })
             Option("Lembretes", actions.onReminders, caption = "Horários e avisos")
             SoundToggle()

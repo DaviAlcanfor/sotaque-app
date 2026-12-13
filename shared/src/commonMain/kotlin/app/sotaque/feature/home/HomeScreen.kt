@@ -1,21 +1,30 @@
 package app.sotaque.feature.home
 
-import androidx.compose.foundation.layout.FlowRow
 import app.sotaque.designsystem.StreakPill
 import app.sotaque.designsystem.tappable
 import app.sotaque.resources.Res
-import app.sotaque.resources.ic_flame
 import app.sotaque.resources.ic_grammar
-import app.sotaque.resources.ic_school
-import app.sotaque.resources.ic_sound
 import app.sotaque.resources.ic_vocab
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import app.sotaque.core.LocalEffects
+import app.sotaque.designsystem.grammarKeyForm
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,9 +34,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -44,13 +50,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.lazy.itemsIndexed
+import app.sotaque.core.LessonSummary
+import app.sotaque.designsystem.ArabicText
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sotaque.core.Loadable
 import app.sotaque.core.Route
 import app.sotaque.core.tabRoute
-import app.sotaque.designsystem.ArabicText
 import app.sotaque.designsystem.ButtonKind
 import app.sotaque.designsystem.CircleArt
 import app.sotaque.designsystem.ErrorScreen
@@ -93,92 +103,81 @@ fun HomeScreen(viewModel: HomeViewModel, actions: HomeActions) {
     }
 }
 
-/** Home = aba "Conversar" (referência `Main`): cabeçalho verde com o convite do dia, tópicos e a barra. */
+/** Home = aba "Aprender": cabeçalho curto, a próxima lição e os tópicos, cada um uma trilha de lições. */
 @Composable
 private fun HomeContentView(content: HomeContent, actions: HomeActions) {
     val language = content.language
-    val chat = Route.Chat(language.code, language.name, language.tutorName, content.level, withMission = content.mission != null)
-    val topics = topics(content)
+    val sections = topics(content).groupBy { it.section }
+    val next = topics(content).firstOrNull { !it.done }
     val openSections = remember { mutableStateMapOf<String, Boolean>() }
 
     Column(Modifier.fillMaxSize().background(SotaqueColors.Background)) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                HomeHeader(content, actions.onChangeLanguage, onStart = { actions.onPractice(chat) })
-            }
-
-            item(span = { GridItemSpan(maxLineSpan) }) { Shortcuts(content, actions) }
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
+            item { HomeHeader(content, actions.onChangeLanguage) }
 
             if (content.lessons.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                item {
                     TicoSays(
                         "Ainda não tem lição de ${language.name.lowercase()}. ${language.tutorName} está preparando!",
-                        Modifier.padding(horizontal = 20.dp),
+                        Modifier.padding(20.dp),
                     )
                 }
             }
 
-            topics.groupBy { it.section }.forEach { (section, list) ->
+            next?.let { topic ->
+                item { ContinueCard(topic, content.lessons.any { content.progress[it.id]?.saved?.let { saved -> saved > 0 } == true }) { actions.onOpenLesson(topic.lessonId) } }
+            }
+            item { CardsShortcut { actions.onPractice(Route.Deck(language.code, language.name)) } }
+
+            sections.forEach { (section, list) ->
                 // Só a primeira seção começa aberta; as outras abrem quando o aluno toca.
-                val open = openSections[section] ?: (section == topics.firstOrNull()?.section)
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    SectionHeader(section, open, onToggle = { openSections[section] = !open })
+                val open = openSections[section] ?: (section == sections.keys.first())
+                item(key = "section-$section") {
+                    SectionHeader(section, open, "${list.count { it.done }} de ${list.size} feitas", onToggle = { openSections[section] = !open })
                 }
                 if (open) {
-                    items(list.size) { i ->
-                        val topic = list[i]
-                        TopicCard(
-                            topic,
-                            // As colunas ficam com 20 dp até a borda, como na referência.
-                            Modifier.padding(start = if (i % 2 == 0) 20.dp else 0.dp, end = if (i % 2 == 1) 20.dp else 0.dp),
-                            onClick = {
-                                topic.lessonId?.let(actions.onOpenLesson)
-                                    ?: actions.onPractice(Route.AlphabetTrack(language.code, language.name, language.tutorName))
-                            },
-                        )
+                    itemsIndexed(list, key = { _, topic -> topic.lessonId }) { i, topic ->
+                        LessonNode(topic, index = i, highlight = topic == next) { actions.onOpenLesson(topic.lessonId) }
                     }
                 }
             }
         }
 
-        TabBar(Tab.Conversar, onSelect = { tab ->
-            if (tab != Tab.Conversar) actions.onTab(tabRoute(tab, language.code, language.name, language.tutorName, content.level))
+        TabBar(Tab.Aprender, onSelect = { tab ->
+            if (tab != Tab.Aprender) actions.onTab(tabRoute(tab, language.code, language.name, language.tutorName, content.level))
         })
     }
 }
 
 /** Cabeçalho de seção que abre e fecha; o leitor de tela anuncia o estado e que é um botão. */
 @Composable
-private fun SectionHeader(title: String, open: Boolean, onToggle: () -> Unit) {
+private fun SectionHeader(title: String, open: Boolean, count: String, onToggle: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .padding(start = 20.dp, end = 20.dp, top = 10.dp)
+            .padding(start = 20.dp, end = 20.dp, top = 14.dp)
             .semantics { stateDescription = if (open) "aberta" else "fechada" }
             .clickable(role = Role.Button, onClick = onToggle),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+            Text(count, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+        }
         Text(if (open) "▴" else "▾", style = MaterialTheme.typography.titleMedium, color = SotaqueColors.InkMuted)
     }
 }
 
 @Composable
-private fun HomeHeader(content: HomeContent, onChangeLanguage: () -> Unit, onStart: () -> Unit) {
+private fun HomeHeader(content: HomeContent, onChangeLanguage: () -> Unit) {
     val language = content.language
     Column(
         Modifier
             .fillMaxWidth()
             .background(SotaqueColors.Floresta, RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
             .statusBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 28.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
@@ -200,131 +199,173 @@ private fun HomeHeader(content: HomeContent, onChangeLanguage: () -> Unit, onSta
             if (content.firstName.isBlank()) "Olá!" else "Olá, ${content.firstName}",
             style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
             color = SotaqueColors.Salvia,
-            modifier = Modifier.padding(top = 22.dp, bottom = 2.dp),
+            modifier = Modifier.padding(top = 20.dp, bottom = 2.dp),
         )
-        Text("Bora conversar?", style = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp, lineHeight = 44.sp), color = SotaqueColors.Creme)
-
-        // Sem missão (ainda carregando ou o tutor fora), o convite do dia é a conversa.
-        Row(
-            Modifier
-                .padding(top = 18.dp)
-                .fillMaxWidth()
-                .background(SotaqueColors.Creme.copy(alpha = .08f), MaterialTheme.shapes.medium)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                val mission = content.mission
-                val label = when {
-                    mission == null -> "Para hoje"
-                    mission.completed -> "Missão concluída ✓"
-                    else -> "Missão de hoje"
-                }
-                Text(label, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.Salvia)
-                Text(mission?.title ?: "Converse com ${language.tutorName}", style = MaterialTheme.typography.labelLarge, color = SotaqueColors.Creme)
-            }
-            SqButton("Começar", onStart, Modifier.width(120.dp), kind = ButtonKind.Accent)
-        }
+        Text("O que vamos aprender hoje?", style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp, lineHeight = 38.sp), color = SotaqueColors.Creme)
     }
 }
 
-/** O que se usa todo dia, além da conversa: revisar, o baralho e a biblioteca. O teste de nível fica no Perfil. */
+/** A próxima lição do caminho: um toque e o aluno continua de onde parou. */
 @Composable
-private fun Shortcuts(content: HomeContent, actions: HomeActions) {
-    val language = content.language
-    val shortcuts = buildList {
-        add(Triple("Revisão geral", Res.drawable.ic_flame, Route.Review() as Route))
-        add(Triple("Meus cartões", Res.drawable.ic_vocab, Route.Deck(language.code, language.name)))
-        if (language.writingSystem == "different_alphabet") {
-            add(Triple("Biblioteca", Res.drawable.ic_school, Route.Library(language.code, language.name)))
-        }
-    }
-    FlowRow(
-        Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        maxItemsInEachRow = 2,
+private fun ContinueCard(topic: Topic, started: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .padding(start = 20.dp, end = 20.dp, top = 16.dp)
+            .fillMaxWidth()
+            .tappable(onClick = onClick)
+            .solidEdge(SotaqueColors.MostardaEdge, 16.dp)
+            .background(SotaqueColors.MostardaSoft, MaterialTheme.shapes.medium)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        shortcuts.forEach { (label, icon, route) ->
-            Row(
-                Modifier
-                    .weight(1f)
-                    .tappable { actions.onPractice(route) }
-                    .solidEdge(SotaqueColors.MostardaEdge, 16.dp)
-                    .background(SotaqueColors.MostardaSoft, MaterialTheme.shapes.medium)
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                PixelImage(icon, 28.dp)
-                Text(label, style = MaterialTheme.typography.labelLarge)
-            }
+        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { NodeFace(topic, 36.dp) }
+        Column(Modifier.weight(1f)) {
+            Text(if (started) "Continuar" else "Próxima lição", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+            Text(topic.title, style = MaterialTheme.typography.titleMedium)
         }
+        Text("›", style = MaterialTheme.typography.titleLarge)
     }
 }
 
-/** Um cartão de tópico: lição do catálogo ou a trilha de letras, caracteres ou sons. */
+@Composable
+private fun CardsShortcut(onClick: () -> Unit) {
+    Row(
+        Modifier
+            .padding(start = 20.dp, end = 20.dp, top = 10.dp)
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .tappable(onClick = onClick)
+            .solidEdge(SotaqueColors.Line, 16.dp, depth = 2.dp)
+            .background(SotaqueColors.Surface, MaterialTheme.shapes.medium)
+            .border(1.dp, SotaqueColors.Line, MaterialTheme.shapes.medium)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PixelImage(Res.drawable.ic_vocab, 28.dp)
+        Text("Meus cartões", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+        Text("›", style = MaterialTheme.typography.titleMedium, color = SotaqueColors.InkMuted)
+    }
+}
+
+/** Uma lição do caminho: [Topic.fraction] vira o anel em volta do círculo e ✓ quando termina. */
 internal data class Topic(
     val title: String,
     val meta: String,
-    val lessonId: Int?,
+    val lessonId: Int,
     val art: DrawableResource?,
-    val glyphs: String?,
-    val section: String = "Frases",
-)
+    val keyForm: String?,
+    val section: String,
+    val fraction: Float,
+) {
+    val done: Boolean get() = fraction >= 1f
+}
 
-private const val TRAIL = "Alfabeto e sons"
+/** As seções, na ordem em que aparecem; o core-api manda o tópico de cada lição. */
+private val SECTIONS = listOf("dia-a-dia" to "Dia a dia", "situacoes" to "Situações", "vocabulario" to "Vocabulário", "gramatica" to "Gramática")
 
-internal fun topics(content: HomeContent): List<Topic> = buildList {
-    add(
-        when (content.language.code) {
-            "ar" -> Topic("Alfabeto", "3 letras por lição", null, null, "ا ب", TRAIL)
-            "zh" -> Topic("Caracteres", "3 caracteres por lição", null, null, "你好", TRAIL)
-            else -> Topic("Sons e letras", "como se lê", null, Res.drawable.ic_sound, null, TRAIL)
-        },
-    )
-    val kinds = listOf("phrases" to "Frases", "vocabulary" to "Vocabulário", "grammar" to "Gramática")
-    kinds.forEach { (kind, section) ->
-        content.lessons.filter { it.kind == kind }.forEach { lesson ->
-            val saved = content.progress[lesson.id]?.let { " · ${it.saved} de ${it.total} salvas" }.orEmpty()
-            val art = when (kind) {
-                "vocabulary" -> Res.drawable.ic_vocab
+/** Core-api antigo não manda o tópico: o tipo da lição decide a seção. */
+private fun sectionOf(lesson: LessonSummary): String {
+    val topic = lesson.topic.ifBlank {
+        when (lesson.kind) {
+            "vocabulary" -> "vocabulario"
+            "grammar" -> "gramatica"
+            else -> "situacoes"
+        }
+    }
+    return SECTIONS.firstOrNull { it.first == topic }?.second ?: "Dia a dia"
+}
+
+internal fun topics(content: HomeContent): List<Topic> {
+    val order = SECTIONS.map { it.second }
+    return content.lessons
+        .map { lesson ->
+            val progress = content.progress[lesson.id]
+            val fraction = progress?.takeIf { it.total > 0 }?.let { it.saved / it.total.toFloat() } ?: 0f
+            val meta = progress?.takeIf { it.saved > 0 }?.let { "${it.saved} de ${it.total} salvas" } ?: lesson.level
+            val art = when (lesson.kind) {
                 "grammar" -> Res.drawable.ic_grammar
                 else -> lessonIcon(lesson.slug)
             }
-            add(Topic(lesson.title, lesson.level + saved, lesson.id, art, null, section))
+            val keyForm = if (lesson.kind == "grammar") grammarKeyForm(content.language.code, lesson.slug) else null
+            Topic(lesson.title, meta, lesson.id, art, keyForm, sectionOf(lesson), fraction)
         }
+        .sortedBy { order.indexOf(it.section) } // estável: dentro de cada seção, a ordem do core-api
+}
+
+/** O miolo do círculo: a forma-chave da regra (texto) ou o ícone da lição. */
+@Composable
+private fun NodeFace(topic: Topic, iconSize: Dp) {
+    val key = topic.keyForm
+    when {
+        key != null && key.any { it in '\u0600'..'\u06FF' } ->
+            ArabicText(key, MaterialTheme.typography.titleLarge)
+        key != null -> Text(key, style = MaterialTheme.typography.titleLarge.copy(fontSize = if (key.length > 4) 16.sp else 22.sp), maxLines = 1)
+        topic.art != null -> PixelImage(topic.art, iconSize)
     }
 }
 
+/** Um nó da trilha: círculo com anel de progresso, em zigue-zague como no Duolingo. */
 @Composable
-private fun TopicCard(topic: Topic, modifier: Modifier, onClick: () -> Unit) {
-    Box(
-        modifier
-            .tappable(onClick = onClick)
-            .solidEdge(SotaqueColors.Line, 28.dp, depth = 2.dp)
-            .background(SotaqueColors.Surface, MaterialTheme.shapes.large)
-            .border(1.dp, SotaqueColors.Line, MaterialTheme.shapes.large)
-            .padding(16.dp),
+private fun LessonNode(topic: Topic, index: Int, highlight: Boolean, onClick: () -> Unit) {
+    val still = LocalEffects.current.reduceMotion
+    // O anel enche da primeira vez que o nó aparece e de novo quando o aluno volta de uma lição.
+    val ring = remember { Animatable(if (still) topic.fraction else 0f) }
+    val appear = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(topic.fraction, still) {
+        if (still) ring.snapTo(topic.fraction) else ring.animateTo(topic.fraction, tween(700))
+    }
+    LaunchedEffect(Unit) {
+        if (!still) appear.animateTo(1f, tween(300, delayMillis = (index * 60).coerceAtMost(360)))
+    }
+    val sweep = ring.value
+    val shift = when (index % 4) { 1 -> 44.dp; 3 -> (-44).dp; else -> 0.dp }
+    val state = if (topic.done) "feita" else if (topic.fraction > 0f) "em andamento" else "nova"
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp)
+            // O zigue-zague empurra com margem (não com offset), para o texto longo nunca sair da tela.
+            .padding(start = shift.coerceAtLeast(0.dp), end = (-shift).coerceAtLeast(0.dp))
+            .graphicsLayer { alpha = appear.value; translationY = (1f - appear.value) * 16.dp.toPx() }
+            .semantics(mergeDescendants = true) { contentDescription = "${topic.title}, $state. ${topic.meta}" }
+            .tappable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(64.dp).background(SotaqueColors.MostardaSoft, CircleShape), contentAlignment = Alignment.Center) {
-                when {
-                    topic.glyphs != null && topic.glyphs.any { it in '؀'..'ۿ' } ->
-                        ArabicText(topic.glyphs, MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp))
-                    topic.glyphs != null -> Text(topic.glyphs, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp))
-                    topic.art != null -> PixelImage(topic.art, 48.dp)
+        if (highlight) {
+            Text(
+                "Começar",
+                style = MaterialTheme.typography.labelMedium,
+                color = SotaqueColors.Floresta,
+                modifier = Modifier.background(SotaqueColors.Mostarda, CircleShape).padding(horizontal = 10.dp, vertical = 2.dp),
+            )
+        }
+        Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(84.dp)) {
+                val width = 6.dp.toPx()
+                val inset = width / 2
+                val arc = Size(size.width - width, size.height - width)
+                drawArc(SotaqueColors.Line, 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(width))
+                if (sweep > 0f) {
+                    drawArc(SotaqueColors.Success, -90f, 360f * sweep, false, Offset(inset, inset), arc, style = Stroke(width, cap = StrokeCap.Round))
                 }
             }
-            Column {
-                Text(topic.title, style = MaterialTheme.typography.titleMedium)
-                Text(topic.meta, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+            Box(
+                Modifier.size(64.dp).background(if (topic.done) SotaqueColors.SuccessSoft else SotaqueColors.MostardaSoft, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { NodeFace(topic, 44.dp) }
+            if (topic.done) {
+                Text(
+                    "✓",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = SotaqueColors.Surface,
+                    modifier = Modifier.align(Alignment.TopEnd).size(24.dp).background(SotaqueColors.Success, CircleShape).padding(top = 2.dp),
+                    textAlign = TextAlign.Center,
+                )
             }
         }
-        Box(
-            Modifier.align(Alignment.TopEnd).size(32.dp).border(2.dp, SotaqueColors.Line, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) { Text("›", style = MaterialTheme.typography.labelLarge) }
+        Text(topic.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
+        Text(topic.meta, style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
     }
 }

@@ -3,6 +3,7 @@ package app.sotaque.android
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import app.sotaque.core.Effects
 import app.sotaque.core.Sfx
@@ -12,7 +13,11 @@ private const val SETTINGS = "sotaque_settings"
 private const val MUTED = "effects_muted"
 
 /** Efeitos pelo SoundPool (arquivos em `res/raw`) e leitura em voz alta pela voz do aparelho. */
-class AndroidEffects(context: Context) : Effects {
+class AndroidEffects(private val context: Context) : Effects {
+
+    /** Lido a cada uso: o aluno pode mudar o ajuste "Escala de duração da animação" com o app aberto. */
+    override val reduceMotion: Boolean
+        get() = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
     private val settings = context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE)
 

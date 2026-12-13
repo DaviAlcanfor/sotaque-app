@@ -1,6 +1,12 @@
 package app.sotaque.feature.builder
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -128,20 +134,42 @@ class BuilderViewModel(private val api: CoreApi, private val lessonId: Int, priv
 }
 
 @Composable
-fun BuilderScreen(viewModel: BuilderViewModel, onClose: () -> Unit) {
+fun BuilderScreen(viewModel: BuilderViewModel, onClose: () -> Unit, onFinished: (() -> Unit)? = null, finishLabel: String = "Voltar") {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     when (val content = state) {
         Loadable.Loading -> LoadingScreen()
         is Loadable.Failed -> ErrorScreen(content.message, viewModel::refresh)
-        is Loadable.Loaded -> BuilderContent(content.value, viewModel, onClose)
+        is Loadable.Loaded -> BuilderContent(content.value, viewModel, onClose, onFinished ?: onClose, finishLabel)
     }
 }
 
 @Composable
-private fun BuilderContent(round: BuildRound, viewModel: BuilderViewModel, onClose: () -> Unit) {
+private fun BuilderContent(round: BuildRound, viewModel: BuilderViewModel, onClose: () -> Unit, onFinished: () -> Unit, finishLabel: String) {
     val effects = LocalEffects.current
     val sentence = round.current
+    // Acertou: a resposta dá um pulinho. Errou: treme. Sem movimento se o aparelho pediu.
+    val bounce = remember { Animatable(1f) }
+    val shake = remember { Animatable(0f) }
+    LaunchedEffect(round.result, round.index) {
+        bounce.snapTo(1f)
+        shake.snapTo(0f)
+        if (effects.reduceMotion) return@LaunchedEffect
+        when (round.result) {
+            true -> {
+                bounce.animateTo(1.04f, tween(120))
+                bounce.animateTo(1f, spring(dampingRatio = .3f))
+            }
+            false -> {
+                repeat(3) {
+                    shake.animateTo(10f, tween(45))
+                    shake.animateTo(-10f, tween(45))
+                }
+                shake.animateTo(0f, tween(45))
+            }
+            null -> Unit
+        }
+    }
     Column(
         Modifier.fillMaxSize().background(SotaqueColors.Background).statusBarsPadding().navigationBarsPadding().padding(16.dp)
             .verticalScroll(rememberScrollState()),
@@ -152,7 +180,7 @@ private fun BuilderContent(round: BuildRound, viewModel: BuilderViewModel, onClo
 
         if (sentence == null) {
             TicoSays("Pronto! ${round.correct} de $total frases montadas certinho.")
-            SqButton("Voltar", onClose)
+            SqButton(finishLabel, onFinished)
             return@Column
         }
 
@@ -166,6 +194,11 @@ private fun BuilderContent(round: BuildRound, viewModel: BuilderViewModel, onClo
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 120.dp)
+                    .graphicsLayer {
+                        scaleX = bounce.value
+                        scaleY = bounce.value
+                        translationX = shake.value
+                    }
                     .background(SotaqueColors.SurfaceSunk, MaterialTheme.shapes.large)
                     .animateContentSize()
                     .padding(12.dp),

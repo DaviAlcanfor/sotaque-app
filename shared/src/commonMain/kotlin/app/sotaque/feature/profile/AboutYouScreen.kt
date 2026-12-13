@@ -180,7 +180,7 @@ private fun Chip(label: String, on: Boolean, color: Color = SotaqueColors.Flores
             .semantics { selected = on }
             .tappable(onClick = onClick)
             .background(if (on) color else SotaqueColors.Surface, MaterialTheme.shapes.extraLarge)
-            .border(2.dp, if (on) color else SotaqueColors.Line, MaterialTheme.shapes.extraLarge)
+            .border(2.dp, if (on) color else SotaqueColors.LineStrong, MaterialTheme.shapes.extraLarge)
             .padding(horizontal = 16.dp, vertical = 10.dp),
     )
 }

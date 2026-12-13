@@ -20,10 +20,25 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
-private const val LESSON = """{"id": 3, "slug": "gramatica-ordem", "title": "Ordem", "summary": "", "level": "A1",
+private fun lesson(blocks: String) = """{"id": 3, "slug": "gramatica-ordem", "title": "Ordem", "summary": "", "level": "A1",
   "language": {"code": "zh", "name_pt": "Chinês", "tutor_name": "Lin", "text_direction": "ltr", "writing_system": "different_alphabet", "romanization": "pinyin"},
-  "expressions": [{"id": 1, "text": "我喝茶。", "translation_pt": "Eu bebo chá.", "romanization": "", "note_pt": "",
-    "blocks": [{"text": "我", "role": "subject", "gloss": "eu"}, {"text": "喝", "role": "verb", "gloss": "bebo"}, {"text": "茶", "role": "object", "gloss": "chá"}]}]}"""
+  "expressions": [{"id": 1, "text": "我喝茶。", "translation_pt": "Eu bebo chá.", "romanization": "", "note_pt": "", "blocks": $blocks}]}"""
+
+private val LESSON = lesson(
+    """[{"text": "我", "role": "subject", "gloss": "eu", "romanization": "wǒ"},
+      {"text": "喝", "role": "verb", "gloss": "bebo", "romanization": "hē"},
+      {"text": "茶", "role": "object", "gloss": "chá", "romanization": "chá"}]""",
+)
+
+/** O que um core-api sem o pinyin por bloco ainda manda. */
+private val LESSON_WITHOUT_PINYIN = lesson(
+    """[{"text": "我", "role": "subject", "gloss": "eu"}, {"text": "喝", "role": "verb", "gloss": "bebo"},
+      {"text": "茶", "role": "object", "gloss": "chá"}]""",
+)
+
+private suspend fun BuilderViewModel.loadedRound(): BuildRound = withContext(Dispatchers.Default) {
+    withTimeout(5_000) { (state.first { it is Loadable.Loaded } as Loadable.Loaded).value }
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StudyFlowTest {
@@ -38,9 +53,7 @@ class StudyFlowTest {
     fun theSentenceIsDealtShuffledAndCheckedInOrder() = runTest {
         val server = FakeServer(token = "abc").apply { on("/api/v1/catalog/lessons/3", json = LESSON) }
         val viewModel = BuilderViewModel(server.api, 3, Random(1))
-        suspend fun round(): BuildRound = withContext(Dispatchers.Default) {
-            withTimeout(5_000) { (viewModel.state.first { it is Loadable.Loaded } as Loadable.Loaded).value }
-        }
+        suspend fun round(): BuildRound = viewModel.loadedRound()
 
         val dealt = round().tray
         assertNotEquals(listOf("我", "喝", "茶"), dealt.map { it.text })
@@ -50,6 +63,24 @@ class StudyFlowTest {
 
         assertEquals(true, round().result)
         assertEquals(1, round().correct)
+    }
+
+    @Test
+    fun eachPieceCarriesThePinyinOfItsBlock() = runTest {
+        val server = FakeServer(token = "abc").apply { on("/api/v1/catalog/lessons/3", json = LESSON) }
+
+        val tray = BuilderViewModel(server.api, 3, Random(1)).loadedRound().tray
+
+        assertEquals(mapOf("我" to "wǒ", "喝" to "hē", "茶" to "chá"), tray.associate { it.text to it.romanization })
+    }
+
+    @Test
+    fun piecesFromAnOlderCoreApiComeWithoutPinyin() = runTest {
+        val server = FakeServer(token = "abc").apply { on("/api/v1/catalog/lessons/3", json = LESSON_WITHOUT_PINYIN) }
+
+        val tray = BuilderViewModel(server.api, 3, Random(1)).loadedRound().tray
+
+        assertEquals(listOf("", "", ""), tray.map { it.romanization })
     }
 
     @Test

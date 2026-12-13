@@ -145,6 +145,109 @@ class ScreenshotTest {
     }
 
     @Test
+    fun home() {
+        val server = FakeServer(token = "abc").apply {
+            on("/api/v1/catalog/languages", json = LANGUAGES_JSON)
+            on(
+                "/api/v1/catalog/languages/fr/lessons",
+                json = """[
+                  {"id": 1, "slug": "apresentacoes", "title": "Apresentações", "summary": "", "level": "A1", "kind": "phrases", "topic": "dia-a-dia"},
+                  {"id": 2, "slug": "vocab-verbos", "title": "Verbos do dia a dia", "summary": "", "level": "A1", "kind": "vocabulary", "topic": "dia-a-dia"},
+                  {"id": 3, "slug": "vocab-casa-cidade", "title": "Casa e cidade", "summary": "", "level": "A1", "kind": "vocabulary", "topic": "dia-a-dia"},
+                  {"id": 4, "slug": "pedir-um-cafe", "title": "Pedir um café", "summary": "", "level": "A1", "kind": "phrases", "topic": "situacoes"},
+                  {"id": 5, "slug": "gramatica-artigos", "title": "Artigos", "summary": "", "level": "A1", "kind": "grammar", "topic": "gramatica"}
+                ]""",
+            )
+            on("/api/v1/me", json = """{"email": "a@b.co", "first_name": "Davi", "enrollments": [{"language": "fr", "level": "A1"}], "interests": ["games"]}""")
+            on("/api/v1/me/languages/fr/progress", json = """{"streak_days": 4, "cards_total": 9, "cards_mastered": 2, "accuracy": 0.8, "week": [], "mistakes": []}""")
+            on("/api/v1/me/languages/fr/lesson-progress", json = """[{"lesson_id": 1, "saved": 6, "total": 6}, {"lesson_id": 2, "saved": 3, "total": 8}]""")
+        }
+        val viewModel = app.sotaque.feature.home.HomeViewModel(server.api, "fr")
+        val actions = app.sotaque.feature.home.HomeActions({}, {}, {}, {}, {})
+        shoot("70-aprender") { app.sotaque.feature.home.HomeScreen(viewModel, actions) }
+    }
+
+    @Test
+    fun converse() {
+        val server = FakeServer(token = "abc").apply {
+            on(
+                "/api/v1/me/languages/fr/mission",
+                json = """{"day": "2026-12-13", "title": "No café", "task": "Peça um café e um croissant.", "hint_pt": "Use je voudrais.", "target_words": ["je voudrais", "un café"]}""",
+            )
+        }
+        val viewModel = app.sotaque.feature.converse.ConverseViewModel(server.api, "fr")
+        val actions = app.sotaque.feature.converse.ConverseActions({}, {}, {})
+        shoot("71-conversar") {
+            app.sotaque.feature.converse.ConverseScreen(viewModel, app.sotaque.core.Route.Converse("fr", "Francês", "Camille", "A1"), actions)
+        }
+    }
+
+    @Test
+    fun chineseAlphabetTrack() {
+        val server = FakeServer(token = "abc").apply {
+            on(
+                "/api/v1/me/languages/zh/alphabet",
+                json = """{"learned": 3, "total": 9, "groups": [
+                  {"slug": "numeros", "title": "Números", "about": "Contar de 1 a 100."},
+                  {"slug": "natureza", "title": "Natureza", "about": "Os caracteres mais antigos, nascidos de desenhos."}],
+                  "lessons": [
+                  {"number": 1, "state": "done", "due": 1, "group": "numeros", "glyphs": [${zh("一", "yī", "um")}, ${zh("二", "èr", "dois")}, ${zh("三", "sān", "três")}]},
+                  {"number": 2, "state": "current", "due": 0, "group": "numeros", "glyphs": [${zh("四", "sì", "quatro")}, ${zh("五", "wǔ", "cinco")}, ${zh("六", "liù", "seis")}]},
+                  {"number": 3, "state": "locked", "due": 0, "group": "natureza", "glyphs": [${zh("日", "rì", "sol")}, ${zh("月", "yuè", "lua")}, ${zh("山", "shān", "montanha")}]}]}""",
+            )
+            on("/api/v1/me/languages/zh/cards", json = "[]")
+        }
+        val track = app.sotaque.feature.alphabet.AlphabetTrackViewModel(server.api, "zh")
+        shoot("72-alfabeto") {
+            app.sotaque.feature.alphabet.AlphabetTrackScreen(track, app.sotaque.core.Route.AlphabetTrack("zh", "Chinês", "Lin", "A1"), {}, {}, {}, {})
+        }
+        val library = app.sotaque.feature.library.LibraryViewModel(server.api, "zh")
+        shoot("73-biblioteca") { app.sotaque.feature.library.LibraryScreen(library, "zh", "Chinês", onBack = {}, onStudy = {}) }
+    }
+
+    private fun zh(symbol: String, pinyin: String, meaning: String) =
+        """{"symbol": "$symbol", "name": "$pinyin", "hint_pt": "$meaning", "example_word": "", "example_reading": "", "example_meaning": "", "joins_next": false}"""
+
+    @Test
+    fun reviewAndQuiz() {
+        val server = FakeServer(token = "abc").apply {
+            on("/api/v1/me", json = """{"email": "a@b.co", "first_name": "", "enrollments": [{"language": "fr", "level": "A1"}]}""")
+            on("/api/v1/catalog/languages", json = LANGUAGES_JSON)
+            on(
+                "/api/v1/me/languages/fr/reviews",
+                json = """{"due_total": 2, "cards": [
+                  {"id": 1, "language": "fr", "front": "la pomme", "back": "a maçã", "note": "", "box": 1, "due_at": "2026-12-01T00:00:00Z"},
+                  {"id": 2, "language": "fr", "front": "le pain", "back": "o pão", "note": "", "box": 2, "due_at": "2026-12-01T00:00:00Z"}]}""",
+            )
+            on(
+                "/api/v1/me/languages/fr/quiz",
+                json = """[{"card_id": 1, "instruction": "O que quer dizer?", "prompt": "la pomme", "options": ["a maçã", "o pão", "o queijo", "a água"], "answer": 0, "note": ""}]""",
+            )
+        }
+        val review = app.sotaque.feature.review.ReviewViewModel(server.api, "fr")
+        shoot("74-revisar") { app.sotaque.feature.review.ReviewScreen(review, onClose = {}, onQuiz = {}, onLoggedOut = {}) }
+        val quiz = app.sotaque.feature.quiz.QuizViewModel(server.api, "fr")
+        shoot("75-quiz") { app.sotaque.feature.quiz.QuizScreen(quiz, onClose = {}, onLoggedOut = {}) }
+    }
+
+    @Test
+    fun placement() {
+        val server = FakeServer(token = "abc").apply {
+            on(
+                "/api/v1/me/languages/fr/placement",
+                json = """{"choices": [{"area": "reading", "number": 1, "text": "Je m'appelle Paul.", "question": "Como ele se chama?", "options": ["Paul", "Pierre", "Marie"]}],
+                  "writing": ["Eu moro no Brasil."], "speaking": ["Bonjour, je voudrais un café."]}""",
+            )
+        }
+        val first = app.sotaque.feature.placement.PlacementViewModel(server.api, "fr")
+        shoot("76-nivelamento") { app.sotaque.feature.placement.PlacementScreen(first, "Francês", onClose = {}, onDone = {}) }
+        val speaking = app.sotaque.feature.placement.PlacementViewModel(server.api, "fr")
+        shoot("77-nivelamento-falar", before = { speaking.choose("Paul"); speaking.finishWriting() }) {
+            app.sotaque.feature.placement.PlacementScreen(speaking, "Francês", onClose = {}, onDone = {})
+        }
+    }
+
+    @Test
     fun discover() {
         val viewModel = app.sotaque.feature.discover.DiscoverViewModel(discoverServer().api, "fr")
         val actions = app.sotaque.feature.discover.DiscoverActions({}, {}, {}, {})

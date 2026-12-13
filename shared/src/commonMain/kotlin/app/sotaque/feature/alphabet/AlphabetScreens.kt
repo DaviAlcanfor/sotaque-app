@@ -318,7 +318,7 @@ private fun LessonContent(state: LessonState, code: String, onClose: () -> Unit,
             GlyphCard(glyph, code)
             if (code == ARABIC) Forms(glyph)
             when {
-                glyph.examples.isNotEmpty() -> Examples(glyph, code)
+                glyph.examples.isNotEmpty() -> GlyphExamples(glyph, code)
                 glyph.exampleWord.isNotBlank() -> Example(glyph, code)
             }
         }
@@ -382,7 +382,7 @@ private fun highlighted(word: String, symbol: String) = buildAnnotatedString {
 
 /** Quatro palavras com o som, cada uma com imagem; tocar lê a palavra em voz alta. */
 @Composable
-private fun Examples(glyph: Glyph, code: String) {
+internal fun GlyphExamples(glyph: Glyph, code: String) {
     val effects = LocalEffects.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Palavras com esse som", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))

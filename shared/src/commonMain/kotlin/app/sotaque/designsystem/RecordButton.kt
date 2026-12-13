@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,10 +23,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.sotaque.core.LocalEffects
 import kotlinx.coroutines.delay
@@ -42,7 +43,6 @@ private val DangerEdge = Color(0xFF6E2414)
  */
 @Composable
 fun RecordButton(recording: Boolean, busy: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val still = LocalEffects.current.reduceMotion
     var seconds by remember { mutableIntStateOf(0) }
     LaunchedEffect(recording) {
         seconds = 0
@@ -54,10 +54,10 @@ fun RecordButton(recording: Boolean, busy: Boolean, onClick: () -> Unit, modifie
     val color = if (recording) SotaqueColors.Danger else SotaqueColors.Floresta
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.size(168.dp), contentAlignment = Alignment.Center) {
-            if (recording && !still) Rings(color)
             Box(
                 Modifier
                     .size(96.dp)
+                    .pulsing(recording, color, reach = 36.dp)
                     .alpha(if (busy) 0.6f else 1f)
                     .tappable(enabled = !busy, onClick = onClick)
                     .solidEdge(if (recording) DangerEdge else SotaqueColors.FlorestaEdge, 48.dp, depth = 5.dp)
@@ -84,16 +84,19 @@ fun RecordButton(recording: Boolean, busy: Boolean, onClick: () -> Unit, modifie
     }
 }
 
-/** Dois anéis defasados que nascem no botão e somem ao crescer. */
+/**
+ * Anéis que nascem na borda do elemento redondo e somem ao crescer [reach] além dela,
+ * enquanto [active]. Desenha fora dos limites, então não mexe no layout. Parado se o aparelho pede menos movimento.
+ */
 @Composable
-private fun Rings(color: Color) {
+fun Modifier.pulsing(active: Boolean, color: Color, reach: Dp = 32.dp): Modifier {
+    if (!active || LocalEffects.current.reduceMotion) return this
     val transition = rememberInfiniteTransition(label = "rings")
     val phase by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(RING_MS, easing = LinearEasing), RepeatMode.Restart), label = "phase")
-    Canvas(Modifier.size(168.dp)) {
-        val base = 48.dp.toPx()
-        val reach = size.minDimension / 2 - base
+    return drawBehind {
+        val base = size.minDimension / 2
         listOf(phase, (phase + 0.5f) % 1f).forEach { t ->
-            drawCircle(color.copy(alpha = 0.35f * (1f - t)), radius = base + reach * t)
+            drawCircle(color.copy(alpha = 0.35f * (1f - t)), radius = base + reach.toPx() * t)
         }
     }
 }

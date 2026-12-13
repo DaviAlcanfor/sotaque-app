@@ -12,7 +12,20 @@
           "package_name": "app.sotaque"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "836570043458-95l1gr3uf6g144ngob1kl9tb6qet0td3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.sotaque",
+            "certificate_hash": "10df83eef82ddf47fb71afd52bea3508f23f2e4d"
+          }
+        },
+        {
+          "client_id": "836570043458-vrqtnbfghsn0i487iorcimtoq88f7qdr.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCRvPNr4r90DZbQj4q6fDc2SkWdQZjlpK8"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "836570043458-vrqtnbfghsn0i487iorcimtoq88f7qdr.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

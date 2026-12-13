@@ -135,7 +135,7 @@ private fun LibraryContent(state: LibraryState, code: String, languageName: Stri
                             .semantics { selected = on }
                             .tappable { page = entry }
                             .background(if (on) SotaqueColors.Floresta else SotaqueColors.Surface, MaterialTheme.shapes.extraLarge)
-                            .border(2.dp, if (on) SotaqueColors.Floresta else SotaqueColors.Line, MaterialTheme.shapes.extraLarge)
+                            .border(2.dp, if (on) SotaqueColors.Floresta else SotaqueColors.LineStrong, MaterialTheme.shapes.extraLarge)
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                     )
                 }

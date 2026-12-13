@@ -1,8 +1,10 @@
 package app.sotaque.feature.review
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
+import app.sotaque.core.LocalEffects
 import app.sotaque.core.Sfx
 import app.sotaque.designsystem.SpeakButton
 import app.sotaque.designsystem.tappable
@@ -114,7 +116,7 @@ private fun ReviewContent(
 @Composable
 private fun Flashcard(card: ReviewCard, flipped: Boolean, onFlip: () -> Unit) {
     // A carta gira; na metade do giro o verso aparece.
-    val turn by animateFloatAsState(if (flipped) 180f else 0f, tween(350))
+    val turn by animateFloatAsState(if (flipped) 180f else 0f, if (LocalEffects.current.reduceMotion) snap() else tween(350))
     val back = turn > 90f
     Column(
         Modifier
@@ -168,7 +170,7 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .heightIn(min = 48.dp)
             .background(if (selected) SotaqueColors.Floresta else SotaqueColors.Surface, CircleShape)
-            .border(2.dp, if (selected) SotaqueColors.Floresta else SotaqueColors.Line, CircleShape)
+            .border(2.dp, if (selected) SotaqueColors.Floresta else SotaqueColors.LineStrong, CircleShape)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     )

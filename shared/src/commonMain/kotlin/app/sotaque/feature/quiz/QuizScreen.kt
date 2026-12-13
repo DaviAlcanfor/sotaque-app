@@ -129,10 +129,11 @@ private fun Question(question: QuizQuestion, picked: Int?, onPick: (Int) -> Unit
                 else -> null
             }
             // A certa dá um pulo; a errada escolhida treme.
+            val still = LocalEffects.current.reduceMotion
             val bounce = remember(question.cardId) { Animatable(1f) }
             val shake = remember(question.cardId) { Animatable(0f) }
             LaunchedEffect(picked) {
-                if (picked == null) return@LaunchedEffect
+                if (picked == null || still) return@LaunchedEffect
                 if (i == question.answer) {
                     bounce.animateTo(1.05f, tween(120))
                     bounce.animateTo(1f, spring(dampingRatio = .3f))

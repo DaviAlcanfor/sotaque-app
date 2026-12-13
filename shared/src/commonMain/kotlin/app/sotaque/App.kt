@@ -1,6 +1,8 @@
 package app.sotaque
 
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -105,14 +107,15 @@ fun App(config: AppConfig) {
     SotaqueTheme {
         CompositionLocalProvider(LocalEffects provides config.effects) {
         StatusBarIcons(light = darkTop)
-        // A tela nova entra deslizando de leve; ao voltar, faz o caminho contrário.
+        // A tela nova entra deslizando de leve; ao voltar, faz o caminho contrário. Sem movimento se o aparelho pediu.
+        val still = config.effects.reduceMotion
         NavHost(
             navController,
             startDestination = Route.Start,
-            enterTransition = { slideInHorizontally(tween(260)) { it / 5 } + fadeIn(tween(260)) },
-            exitTransition = { fadeOut(tween(160)) },
-            popEnterTransition = { slideInHorizontally(tween(260)) { -it / 5 } + fadeIn(tween(260)) },
-            popExitTransition = { slideOutHorizontally(tween(200)) { it / 5 } + fadeOut(tween(160)) },
+            enterTransition = { if (still) EnterTransition.None else slideInHorizontally(tween(260)) { it / 5 } + fadeIn(tween(260)) },
+            exitTransition = { if (still) ExitTransition.None else fadeOut(tween(160)) },
+            popEnterTransition = { if (still) EnterTransition.None else slideInHorizontally(tween(260)) { -it / 5 } + fadeIn(tween(260)) },
+            popExitTransition = { if (still) ExitTransition.None else slideOutHorizontally(tween(200)) { it / 5 } + fadeOut(tween(160)) },
         ) {
             composable<Route.Start> {
                 StartScreen(viewModel { StartViewModel(api) }, onResolved = navController::replaceAll)

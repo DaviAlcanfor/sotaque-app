@@ -15,6 +15,9 @@ import app.sotaque.feature.builder.BuilderScreen
 import app.sotaque.feature.builder.BuilderViewModel
 import app.sotaque.feature.deck.DeckScreen
 import app.sotaque.feature.deck.DeckViewModel
+import app.sotaque.feature.converse.ConverseActions
+import app.sotaque.feature.converse.ConverseScreen
+import app.sotaque.feature.converse.ConverseViewModel
 import app.sotaque.feature.lesson.LessonActions
 import app.sotaque.feature.library.LibraryScreen
 import app.sotaque.feature.library.LibraryViewModel
@@ -175,6 +178,18 @@ fun App(config: AppConfig) {
                     onDone = { navController.replaceAll(Route.Home(route.languageCode)) },
                 )
             }
+            composable<Route.Converse> { entry ->
+                val header = entry.toRoute<Route.Converse>()
+                ConverseScreen(
+                    viewModel { ConverseViewModel(api, header.languageCode) },
+                    header,
+                    ConverseActions(
+                        onChat = { navController.navigate(it) },
+                        onCall = { navController.navigate(it) },
+                        onTab = navController::openTab,
+                    ),
+                )
+            }
             composable<Route.Chat> { entry ->
                 val header = entry.toRoute<Route.Chat>()
                 ChatScreen(
@@ -216,7 +231,7 @@ fun App(config: AppConfig) {
                 ProgressScreen(
                     viewModel { ProgressViewModel(api, header.languageCode) },
                     header,
-                    onTab = navController::openTab,
+                    onBack = navController::popBackStack,
                     onLoggedOut = { navController.replaceAll(Route.Login) },
                 )
             }
@@ -225,8 +240,9 @@ fun App(config: AppConfig) {
                 AlphabetTrackScreen(
                     viewModel { AlphabetTrackViewModel(api, header.languageCode) },
                     header,
-                    onBack = navController::popBackStack,
+                    onTab = navController::openTab,
                     onOpenLesson = { navController.navigate(Route.AlphabetLesson(header.languageCode, it)) },
+                    onLibrary = { navController.navigate(Route.Library(header.languageCode, header.languageName)) },
                     onLoggedOut = { navController.replaceAll(Route.Login) },
                 )
             }
@@ -255,6 +271,7 @@ fun App(config: AppConfig) {
                     header,
                     ProfileActions(
                         onChangeLanguage = { navController.navigate(Route.LanguagePicker) },
+                        onProgress = { navController.navigate(Route.Progress(header.languageCode, header.languageName, header.tutorName, header.level)) },
                         onPlacement = { navController.navigate(Route.Placement(header.languageCode, header.languageName)) },
                         onReminders = { navController.navigate(Route.Reminders) },
                         onAboutYou = { navController.navigate(Route.AboutYou(header.languageCode, fromProfile = true)) },
@@ -284,8 +301,8 @@ fun App(config: AppConfig) {
 }
 
 /**
- * Troca de aba. Progresso e Perfil ficam por cima da Home (o "voltar" do sistema leva a ela);
- * Conversar volta para a Home; Revisar abre a revisão como exercício, com o ✕ para sair.
+ * Troca de aba. As abas ficam por cima da Home (o "voltar" do sistema leva a ela);
+ * Aprender volta para a Home; Revisar abre a revisão como exercício, com o ✕ para sair.
  */
 private fun NavHostController.openTab(route: Route) {
     when (route) {

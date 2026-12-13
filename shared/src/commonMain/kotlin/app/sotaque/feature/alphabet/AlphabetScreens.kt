@@ -48,8 +48,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sotaque.core.AlphabetLesson
 import app.sotaque.core.AlphabetTrack
 import app.sotaque.core.Glyph
+import app.sotaque.core.GlyphGroup
 import app.sotaque.core.Loadable
 import app.sotaque.core.Route
+import app.sotaque.core.tabRoute
 import app.sotaque.designsystem.ArabicText
 import app.sotaque.designsystem.ButtonKind
 import app.sotaque.designsystem.CircleArt
@@ -59,6 +61,8 @@ import app.sotaque.designsystem.ProgressTrack
 import app.sotaque.designsystem.SotaqueColors
 import app.sotaque.designsystem.SpeakButton
 import app.sotaque.designsystem.SqButton
+import app.sotaque.designsystem.Tab
+import app.sotaque.designsystem.TabBar
 import app.sotaque.designsystem.TicoSays
 import app.sotaque.designsystem.arabicFamily
 import app.sotaque.designsystem.languageArt
@@ -78,8 +82,9 @@ private fun ScriptText(text: String, code: String, style: TextStyle, modifier: M
 fun AlphabetTrackScreen(
     viewModel: AlphabetTrackViewModel,
     header: Route.AlphabetTrack,
-    onBack: () -> Unit,
+    onTab: (Route) -> Unit,
     onOpenLesson: (Int) -> Unit,
+    onLibrary: () -> Unit,
     onLoggedOut: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -89,19 +94,26 @@ fun AlphabetTrackScreen(
         onPauseOrDispose {}
     }
 
-    when (val content = state) {
-        Loadable.Loading -> LoadingScreen()
-        is Loadable.Failed -> if (content.sessionExpired) {
-            LaunchedEffect(Unit) { onLoggedOut() }
-        } else {
-            ErrorScreen(content.message, viewModel::refresh)
+    Column(Modifier.fillMaxSize().background(SotaqueColors.Background)) {
+        Box(Modifier.weight(1f)) {
+            when (val content = state) {
+                Loadable.Loading -> LoadingScreen()
+                is Loadable.Failed -> if (content.sessionExpired) {
+                    LaunchedEffect(Unit) { onLoggedOut() }
+                } else {
+                    ErrorScreen(content.message, viewModel::refresh)
+                }
+                is Loadable.Loaded -> TrackContent(content.value, header, onOpenLesson, onLibrary)
+            }
         }
-        is Loadable.Loaded -> TrackContent(content.value, header, onBack, onOpenLesson)
+        TabBar(Tab.Alfabeto, onSelect = { tab ->
+            if (tab != Tab.Alfabeto) onTab(tabRoute(tab, header.languageCode, header.languageName, header.tutorName, header.level))
+        })
     }
 }
 
 @Composable
-private fun TrackContent(track: AlphabetTrack, header: Route.AlphabetTrack, onBack: () -> Unit, onOpenLesson: (Int) -> Unit) {
+private fun TrackContent(track: AlphabetTrack, header: Route.AlphabetTrack, onOpenLesson: (Int) -> Unit, onLibrary: () -> Unit) {
     val arabic = header.languageCode == ARABIC
     val latin = header.languageCode !in OTHER_SCRIPTS
     val unit = if (arabic) "letras" else if (latin) "sons" else "caracteres"
@@ -121,7 +133,6 @@ private fun TrackContent(track: AlphabetTrack, header: Route.AlphabetTrack, onBa
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = onBack) { Text("‹", color = SotaqueColors.Creme, style = MaterialTheme.typography.headlineSmall) }
                     Column(Modifier.weight(1f)) {
                         Text(if (arabic) "Alfabeto árabe" else if (latin) "Sons de ${header.languageName.lowercase()}" else "Escrita chinesa", style = MaterialTheme.typography.headlineSmall, color = SotaqueColors.Creme)
                         Text(
@@ -140,7 +151,28 @@ private fun TrackContent(track: AlphabetTrack, header: Route.AlphabetTrack, onBa
             }
         }
 
-        items(track.lessons, key = { it.number }) { lesson -> TrackRow(lesson, header.languageCode) { onOpenLesson(lesson.number) } }
+        // Chinês: a trilha vem em assuntos (Números, Comida...); cada um abre com título e explicação.
+        track.lessons.forEachIndexed { i, lesson ->
+            val group = track.groups.firstOrNull { it.slug == lesson.group }
+            if (group != null && track.lessons.getOrNull(i - 1)?.group != lesson.group) {
+                item(key = "group-${group.slug}") {
+                    val inGroup = track.lessons.filter { it.group == group.slug }
+                    GroupHeader(group, done = inGroup.count { it.done }, total = inGroup.size)
+                }
+            }
+            item(key = lesson.number) { TrackRow(lesson, header.languageCode) { onOpenLesson(lesson.number) } }
+        }
+
+        if (header.languageCode in OTHER_SCRIPTS) {
+            item {
+                SqButton(
+                    if (arabic) "Consultar todas as letras" else "Consultar todos os caracteres",
+                    onLibrary,
+                    Modifier.padding(horizontal = 16.dp),
+                    kind = ButtonKind.Secondary,
+                )
+            }
+        }
 
         item {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -154,6 +186,18 @@ private fun TrackContent(track: AlphabetTrack, header: Route.AlphabetTrack, onBa
                 current?.let { SqButton("Continuar lição ${it.number}", { onOpenLesson(it.number) }) }
             }
         }
+    }
+}
+
+/** Abre um assunto da trilha: o nome, quanto já foi e uma frase que diz para que ele serve. */
+@Composable
+private fun GroupHeader(group: GlyphGroup, done: Int, total: Int) {
+    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(group.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            Text("$done de $total", style = MaterialTheme.typography.labelMedium, color = SotaqueColors.InkMuted)
+        }
+        Text(group.about, style = MaterialTheme.typography.bodyMedium, color = SotaqueColors.InkMuted)
     }
 }
 

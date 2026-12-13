@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,15 +35,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sotaque.core.Loadable
 import app.sotaque.core.Progress
 import app.sotaque.core.Route
-import app.sotaque.core.tabRoute
 import app.sotaque.designsystem.CircleArt
 import app.sotaque.designsystem.ErrorScreen
 import app.sotaque.designsystem.LoadingScreen
 import app.sotaque.designsystem.ProgressTrack
 import app.sotaque.designsystem.SotaqueColors
-import app.sotaque.designsystem.Tab
 import app.sotaque.designsystem.StreakPill
-import app.sotaque.designsystem.TabBar
 import app.sotaque.designsystem.TicoSays
 import app.sotaque.designsystem.languageArt
 import app.sotaque.designsystem.solidEdge
@@ -50,7 +48,7 @@ import kotlin.math.roundToInt
 
 /** Progresso no idioma: sequência, cartões, acerto, atividade da semana e onde mais erra. */
 @Composable
-fun ProgressScreen(viewModel: ProgressViewModel, header: Route.Progress, onTab: (Route) -> Unit, onLoggedOut: () -> Unit) {
+fun ProgressScreen(viewModel: ProgressViewModel, header: Route.Progress, onBack: () -> Unit, onLoggedOut: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize().background(SotaqueColors.Background)) {
@@ -63,6 +61,7 @@ fun ProgressScreen(viewModel: ProgressViewModel, header: Route.Progress, onTab: 
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             val streak = (state as? Loadable.Loaded)?.value?.streakDays
+            TextButton(onClick = onBack) { Text("‹ Voltar", color = SotaqueColors.Ink) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Seu progresso", style = MaterialTheme.typography.headlineMedium)
@@ -81,9 +80,6 @@ fun ProgressScreen(viewModel: ProgressViewModel, header: Route.Progress, onTab: 
                 is Loadable.Loaded -> ProgressContent(content.value, header)
             }
         }
-        TabBar(Tab.Progresso, onSelect = { tab ->
-            if (tab != Tab.Progresso) onTab(tabRoute(tab, header.languageCode, header.languageName, header.tutorName, header.level))
-        })
     }
 }
 

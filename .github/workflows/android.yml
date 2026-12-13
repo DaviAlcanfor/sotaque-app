@@ -38,3 +38,19 @@ jobs:
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
             --title "Último build: $GITHUB_REF_NAME" --notes "APK de teste e prints das telas do último build desta branch."
           gh release upload "$tag" androidApp/build/outputs/apk/debug/*.apk screenshots.zip --clobber
+      # Só na main: manda o APK para o Firebase App Distribution, que avisa no celular de quem está no grupo.
+      # Sem o secret FIREBASE_SERVICE_ACCOUNT, o passo é pulado.
+      - name: Enviar o APK para o Firebase App Distribution
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_APP_ID: "1:836570043458:android:5bb9e3d5fcf199863fc9db"
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "Sem FIREBASE_SERVICE_ACCOUNT: pulando."; exit 0; fi
+          key="$RUNNER_TEMP/firebase-key.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key"
+          git log -1 --format=%s > "$RUNNER_TEMP/notes.txt"
+          GOOGLE_APPLICATION_CREDENTIALS="$key" npx --yes firebase-tools@15.39.0 appdistribution:distribute \
+            androidApp/build/outputs/apk/debug/androidApp-debug.apk \
+            --app "$FIREBASE_APP_ID" --groups testers --release-notes-file "$RUNNER_TEMP/notes.txt"
+          rm -f "$key"

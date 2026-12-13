@@ -6,6 +6,9 @@ plugins {
 
 val apiBaseUrl = providers.gradleProperty("sotaque.apiBaseUrl").get()
 
+// No CI cada build ganha um número maior (o celular só atualiza para versão maior); fora dele, 1.
+val buildNumber = providers.environmentVariable("GITHUB_RUN_NUMBER").map(String::toInt).getOrElse(1)
+
 android {
     namespace = "app.sotaque.android"
     compileSdk {
@@ -16,7 +19,7 @@ android {
         applicationId = "app.sotaque"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
+        versionCode = buildNumber
         versionName = "0.1.0"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
